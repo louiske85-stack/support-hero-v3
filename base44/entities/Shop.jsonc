@@ -1,0 +1,65 @@
+{
+  "name": "Shop",
+  "type": "object",
+  "properties": {
+    "shop_domain": {
+      "type": "string",
+      "description": "Shopify shop domain"
+    },
+    "installed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Installation timestamp"
+    },
+    "plan": {
+      "type": "string",
+      "enum": [
+        "free",
+        "basic",
+        "pro",
+        "enterprise"
+      ],
+      "default": "free"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "paused",
+        "uninstalled"
+      ],
+      "default": "active"
+    },
+    "default_language": {
+      "type": "string",
+      "default": "de"
+    },
+    "timezone": {
+      "type": "string",
+      "default": "Europe/Berlin"
+    },
+    "integrations": {
+      "type": "object",
+      "properties": {
+        "email_provider": {
+          "type": "string",
+          "enum": [
+            "gmail",
+            "outlook",
+            "custom"
+          ]
+        },
+        "helpdesk_provider": {
+          "type": "string"
+        },
+        "shopify_api_connected": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    }
+  },
+  "required": [
+    "shop_domain"
+  ]
+}

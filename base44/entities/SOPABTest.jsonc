@@ -1,0 +1,83 @@
+{
+  "name": "SOPABTest",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "description": "CRITICAL: Workspace isolation"
+    },
+    "test_name": {
+      "type": "string",
+      "description": "Name of the A/B test"
+    },
+    "sop_a_id": {
+      "type": "string",
+      "description": "First SOP variant"
+    },
+    "sop_b_id": {
+      "type": "string",
+      "description": "Second SOP variant"
+    },
+    "traffic_split": {
+      "type": "number",
+      "default": 50,
+      "description": "Percentage of traffic to variant A (0-100)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "paused",
+        "completed"
+      ],
+      "default": "active"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "results": {
+      "type": "object",
+      "properties": {
+        "variant_a_count": {
+          "type": "number"
+        },
+        "variant_b_count": {
+          "type": "number"
+        },
+        "variant_a_avg_confidence": {
+          "type": "number"
+        },
+        "variant_b_avg_confidence": {
+          "type": "number"
+        },
+        "variant_a_auto_send_rate": {
+          "type": "number"
+        },
+        "variant_b_auto_send_rate": {
+          "type": "number"
+        }
+      }
+    },
+    "winner": {
+      "type": "string",
+      "enum": [
+        "a",
+        "b",
+        "tie",
+        "undecided"
+      ],
+      "default": "undecided"
+    }
+  },
+  "required": [
+    "workspace_id",
+    "test_name",
+    "sop_a_id",
+    "sop_b_id"
+  ]
+}

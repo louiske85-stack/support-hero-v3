@@ -1,0 +1,57 @@
+{
+  "name": "IntegrationAccount",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "description": "CRITICAL: Tenant isolation"
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "Gmail",
+        "CustomDomain",
+        "Shopify",
+        "Airwallex",
+        "DHL",
+        "Outlook"
+      ],
+      "description": "Integration provider"
+    },
+    "provider_user_email": {
+      "type": "string",
+      "description": "Email/identifier of the connected account"
+    },
+    "oauth_tokens_encrypted": {
+      "type": "string",
+      "description": "Encrypted OAuth tokens"
+    },
+    "scopes_granted": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Connected",
+        "Disconnected",
+        "Error",
+        "Pending"
+      ],
+      "default": "Pending"
+    },
+    "error_message": {
+      "type": "string"
+    },
+    "last_token_refresh": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "workspace_id",
+    "provider"
+  ]
+}

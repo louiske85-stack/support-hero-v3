@@ -1,0 +1,98 @@
+{
+  "name": "AnalyticsDaily",
+  "type": "object",
+  "properties": {
+    "shop_id": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "total_emails": {
+      "type": "number",
+      "default": 0
+    },
+    "auto_sent_count": {
+      "type": "number",
+      "default": 0
+    },
+    "auto_send_rate": {
+      "type": "number",
+      "default": 0
+    },
+    "draft_count": {
+      "type": "number",
+      "default": 0
+    },
+    "needs_sop_count": {
+      "type": "number",
+      "default": 0
+    },
+    "needs_human_count": {
+      "type": "number",
+      "default": 0
+    },
+    "sop_coverage": {
+      "type": "number",
+      "default": 0
+    },
+    "manual_override_count": {
+      "type": "number",
+      "default": 0
+    },
+    "misclassification_rate": {
+      "type": "number",
+      "default": 0
+    },
+    "avg_confidence": {
+      "type": "number",
+      "default": 0
+    },
+    "avg_response_time_ms": {
+      "type": "number",
+      "default": 0
+    },
+    "actions_breakdown": {
+      "type": "object",
+      "properties": {
+        "InfoOnly": {
+          "type": "number"
+        },
+        "Replacement": {
+          "type": "number"
+        },
+        "PartialRefund": {
+          "type": "number"
+        },
+        "FullRefund": {
+          "type": "number"
+        },
+        "RequestMoreInfo": {
+          "type": "number"
+        },
+        "EscalateHuman": {
+          "type": "number"
+        }
+      }
+    },
+    "sop_usage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sop_id": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "shop_id",
+    "date"
+  ]
+}

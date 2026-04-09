@@ -1,0 +1,99 @@
+{
+  "name": "AIDecisionLog",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "description": "CRITICAL: Logs are workspace-specific"
+    },
+    "email_message_id": {
+      "type": "string",
+      "description": "Reference to EmailMessage - null for test mode without real email"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "Test",
+        "Live"
+      ],
+      "default": "Test"
+    },
+    "input_snapshot": {
+      "type": "object"
+    },
+    "sop_selected_id": {
+      "type": "string"
+    },
+    "sop_selected_version": {
+      "type": "number"
+    },
+    "sop_selection_reason": {
+      "type": "string"
+    },
+    "classification_labels": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "classification_summary": {
+      "type": "string"
+    },
+    "extracted_fields": {
+      "type": "object"
+    },
+    "action_selected": {
+      "type": "string"
+    },
+    "action_payload": {
+      "type": "object"
+    },
+    "compliance_notes": {
+      "type": "string"
+    },
+    "confidence": {
+      "type": "number"
+    },
+    "send_decision": {
+      "type": "string"
+    },
+    "response_subject": {
+      "type": "string"
+    },
+    "response_body_html": {
+      "type": "string"
+    },
+    "response_body_text": {
+      "type": "string"
+    },
+    "template_id_used": {
+      "type": "string"
+    },
+    "safety_checks": {
+      "type": "object"
+    },
+    "execution_status": {
+      "type": "string",
+      "default": "NotExecuted"
+    },
+    "execution_result": {
+      "type": "object"
+    },
+    "processing_time_ms": {
+      "type": "number"
+    },
+    "gmail_draft_id": {
+      "type": "string"
+    },
+    "gmail_send_id": {
+      "type": "string"
+    },
+    "gmail_thread_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "workspace_id",
+    "mode"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "name": "FunctionCall",
+  "type": "object",
+  "properties": {
+    "agent_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "provider": {
+      "type": "string",
+      "description": "shopify, dhl, 17track, custom"
+    },
+    "description": {
+      "type": "string"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": false
+    },
+    "config": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "agent_id",
+    "name",
+    "provider"
+  ]
+}

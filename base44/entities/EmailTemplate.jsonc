@@ -1,0 +1,62 @@
+{
+  "name": "EmailTemplate",
+  "type": "object",
+  "properties": {
+    "shop_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "header_html": {
+      "type": "string"
+    },
+    "footer_html": {
+      "type": "string"
+    },
+    "signature_html": {
+      "type": "string"
+    },
+    "tone_guidelines": {
+      "type": "string"
+    },
+    "variables_schema": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "example": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "general",
+        "refund",
+        "replacement",
+        "info",
+        "escalation"
+      ],
+      "default": "general"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "name": "IntegrationEventLog",
+  "type": "object",
+  "properties": {
+    "shop_id": {
+      "type": "string",
+      "description": "Reference to Shop"
+    },
+    "integration_account_id": {
+      "type": "string",
+      "description": "Reference to IntegrationAccount"
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "Gmail",
+        "Shopify"
+      ],
+      "description": "Integration provider"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "CONNECT_CLICK",
+        "OAUTH_SUCCESS",
+        "OAUTH_ERROR",
+        "TOKEN_REFRESH",
+        "TEST_CALL_SUCCESS",
+        "TEST_CALL_ERROR",
+        "WATCH_SET_SUCCESS",
+        "WATCH_SET_ERROR",
+        "DISCONNECT"
+      ],
+      "description": "Event type for tracking integration lifecycle"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "success",
+        "error",
+        "pending"
+      ],
+      "default": "success"
+    },
+    "error_code": {
+      "type": "string",
+      "description": "Machine-readable error code (e.g., redirect_uri_mismatch, access_denied)"
+    },
+    "error_message": {
+      "type": "string",
+      "description": "Human-readable error message"
+    },
+    "payload_json": {
+      "type": "object",
+      "description": "Additional event data"
+    }
+  },
+  "required": [
+    "shop_id",
+    "provider",
+    "event_type",
+    "status"
+  ]
+}

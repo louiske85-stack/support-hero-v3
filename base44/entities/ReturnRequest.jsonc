@@ -1,0 +1,96 @@
+{
+  "name": "ReturnRequest",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string"
+    },
+    "portal_subdomain": {
+      "type": "string"
+    },
+    "customer_email": {
+      "type": "string"
+    },
+    "order_number": {
+      "type": "string"
+    },
+    "selected_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "variant": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "image_url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sku",
+          "title",
+          "variant",
+          "quantity"
+        ]
+      }
+    },
+    "reason": {
+      "type": "string"
+    },
+    "condition": {
+      "type": "string"
+    },
+    "photos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "chosen_option": {
+      "type": "string",
+      "enum": [
+        "exchange",
+        "keep_discount",
+        "return_shipping",
+        "shop_now",
+        "voucher",
+        "refund"
+      ]
+    },
+    "chosen_option_details": {
+      "type": "object"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected",
+        "completed"
+      ],
+      "default": "pending"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "workspace_id",
+    "portal_subdomain",
+    "customer_email",
+    "order_number",
+    "selected_items",
+    "chosen_option"
+  ]
+}

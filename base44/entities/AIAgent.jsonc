@@ -1,0 +1,98 @@
+{
+  "name": "AIAgent",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "description": "Tenant isolation"
+    },
+    "name": {
+      "type": "string",
+      "default": "AI Agent"
+    },
+    "agent_type": {
+      "type": "string",
+      "default": "email",
+      "enum": [
+        "email",
+        "chat",
+        "whatsapp",
+        "direktnachrichten",
+        "disputes"
+      ]
+    },
+    "model_provider": {
+      "type": "string",
+      "default": "openai"
+    },
+    "model_name": {
+      "type": "string",
+      "default": "gpt-4o-mini"
+    },
+    "temperature": {
+      "type": "number",
+      "default": 0.7
+    },
+    "system_prompt": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "default": "active"
+    },
+    "support_answers": {
+      "type": "object",
+      "description": "Vordefinierte Support-Antworten f\u00fcr h\u00e4ufige F\u00e4lle",
+      "properties": {
+        "bestellstatus": {
+          "type": "string",
+          "default": ""
+        },
+        "lieferverzoegerung": {
+          "type": "string",
+          "default": ""
+        },
+        "stornierung": {
+          "type": "string",
+          "default": ""
+        },
+        "retouren_umtausch": {
+          "type": "string",
+          "default": ""
+        },
+        "rueckerstattung": {
+          "type": "string",
+          "default": ""
+        },
+        "beschaedigt_defekt": {
+          "type": "string",
+          "default": ""
+        },
+        "falscher_artikel": {
+          "type": "string",
+          "default": ""
+        },
+        "adressaenderung": {
+          "type": "string",
+          "default": ""
+        },
+        "zahlung_rechnung": {
+          "type": "string",
+          "default": ""
+        },
+        "allgemein": {
+          "type": "string",
+          "default": ""
+        },
+        "globaler_leitfaden": {
+          "type": "string",
+          "default": ""
+        }
+      }
+    }
+  },
+  "required": [
+    "workspace_id",
+    "system_prompt"
+  ]
+}

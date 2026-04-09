@@ -1,0 +1,59 @@
+{
+  "name": "ReportSchedule",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "description": "CRITICAL: Tenant isolation"
+    },
+    "name": {
+      "type": "string",
+      "description": "Name of the report schedule"
+    },
+    "frequency": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "weekly",
+        "monthly"
+      ],
+      "description": "Report frequency"
+    },
+    "recipients": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Email addresses to send reports to"
+    },
+    "time_range": {
+      "type": "string",
+      "enum": [
+        "7",
+        "14",
+        "30",
+        "90"
+      ],
+      "default": "7",
+      "description": "Number of days to include in report"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "last_sent_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "next_run_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "workspace_id",
+    "name",
+    "frequency",
+    "recipients"
+  ]
+}

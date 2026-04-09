@@ -1,0 +1,167 @@
+{
+  "name": "EmailMessage",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "description": "CRITICAL: Tenant isolation - every email MUST belong to a workspace"
+    },
+    "integration_account_id": {
+      "type": "string",
+      "description": "CRITICAL: Source integration account - REQUIRED"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "gmail",
+        "outlook",
+        "helpdesk",
+        "manual"
+      ],
+      "default": "gmail"
+    },
+    "external_thread_id": {
+      "type": "string"
+    },
+    "external_message_id": {
+      "type": "string"
+    },
+    "thread_id": {
+      "type": "string",
+      "description": "Gmail thread ID"
+    },
+    "gmail_message_id": {
+      "type": "string",
+      "description": "Gmail message ID - UNIQUE per integration_account_id"
+    },
+    "gmail_internal_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "label_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "from_email": {
+      "type": "string"
+    },
+    "from_name": {
+      "type": "string"
+    },
+    "to_email": {
+      "type": "string"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "body_plain": {
+      "type": "string"
+    },
+    "body_html": {
+      "type": "string"
+    },
+    "received_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "customer_id": {
+      "type": "string"
+    },
+    "order_id": {
+      "type": "string"
+    },
+    "order_context": {
+      "type": "object"
+    },
+    "attachments_meta": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "Unassigned",
+        "Draft",
+        "AutoSendQueued",
+        "Sent",
+        "NeedsSOP",
+        "NeedsHuman",
+        "Error",
+        "Processing"
+      ],
+      "default": "Unassigned"
+    },
+    "read_status": {
+      "type": "string",
+      "enum": [
+        "unread",
+        "read"
+      ],
+      "default": "unread",
+      "description": "Lesestatus der Email"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "pending",
+        "closed"
+      ],
+      "default": "open",
+      "description": "Ticket Status: offen, wartend, geschlossen"
+    },
+    "labels": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Benutzerdefinierte Labels/Tags"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "System-Tags"
+    },
+    "last_ai_decision_id": {
+      "type": "string"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "urgent"
+      ],
+      "default": "medium"
+    },
+    "processing_lock": {
+      "type": "boolean",
+      "default": false
+    },
+    "processed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "error_reason": {
+      "type": "string"
+    },
+    "deleted_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "workspace_id",
+    "integration_account_id",
+    "from_email",
+    "subject",
+    "body_plain"
+  ]
+}

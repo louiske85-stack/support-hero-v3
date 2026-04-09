@@ -1,0 +1,28 @@
+{
+  "name": "KnowledgeSource",
+  "type": "object",
+  "properties": {
+    "agent_id": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "text",
+        "files",
+        "websites",
+        "qna"
+      ]
+    },
+    "content": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "agent_id",
+    "type"
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "name": "PartialRefundOffer",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "description": "CRITICAL: Tenant isolation"
+    },
+    "email_message_id": {
+      "type": "string",
+      "description": "Original email that triggered the return request"
+    },
+    "customer_email": {
+      "type": "string",
+      "description": "Customer email address"
+    },
+    "order_number": {
+      "type": "string",
+      "description": "Shopify order number"
+    },
+    "product_name": {
+      "type": "string",
+      "description": "Product being returned"
+    },
+    "order_total": {
+      "type": "number",
+      "description": "Original order total in EUR"
+    },
+    "current_tier": {
+      "type": "number",
+      "default": 1,
+      "description": "Current offer tier (1, 2, 3)"
+    },
+    "tier_1_percentage": {
+      "type": "number",
+      "description": "Percentage offered in tier 1"
+    },
+    "tier_2_percentage": {
+      "type": "number",
+      "description": "Percentage offered in tier 2"
+    },
+    "tier_3_percentage": {
+      "type": "number",
+      "description": "Percentage offered in tier 3"
+    },
+    "tier_1_sent_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "tier_2_sent_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "tier_3_sent_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "tier_1_sent",
+        "tier_2_sent",
+        "tier_3_sent",
+        "accepted",
+        "declined_all",
+        "expired"
+      ],
+      "default": "pending"
+    },
+    "accepted_tier": {
+      "type": "number",
+      "description": "Which tier was accepted (1, 2, or 3)"
+    },
+    "accepted_percentage": {
+      "type": "number",
+      "description": "Percentage that was accepted"
+    },
+    "refund_amount": {
+      "type": "number",
+      "description": "Calculated refund amount in EUR"
+    },
+    "refund_executed": {
+      "type": "boolean",
+      "default": false
+    },
+    "refund_executed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_customer_response": {
+      "type": "string",
+      "description": "Last response from customer"
+    },
+    "next_escalation_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When to send next tier offer"
+    }
+  },
+  "required": [
+    "workspace_id",
+    "customer_email"
+  ]
+}

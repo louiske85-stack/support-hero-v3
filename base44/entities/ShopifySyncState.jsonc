@@ -1,0 +1,61 @@
+{
+  "name": "ShopifySyncState",
+  "type": "object",
+  "properties": {
+    "shop_id": {
+      "type": "string"
+    },
+    "shop_domain": {
+      "type": "string",
+      "description": "Shopify shop domain"
+    },
+    "access_scopes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Granted Shopify access scopes"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Connected",
+        "Disconnected",
+        "Error",
+        "Limited"
+      ],
+      "default": "Disconnected"
+    },
+    "last_sync_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "api_version": {
+      "type": "string",
+      "description": "Shopify API version in use"
+    },
+    "webhook_subscriptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "error_message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "shop_id"
+  ]
+}

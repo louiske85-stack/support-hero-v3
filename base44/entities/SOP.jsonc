@@ -1,0 +1,84 @@
+{
+  "name": "SOP",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "description": "Workspace ID"
+    },
+    "name": {
+      "type": "string",
+      "description": "Name of the SOP"
+    },
+    "description": {
+      "type": "string",
+      "description": "Optional description"
+    },
+    "icon": {
+      "type": "string",
+      "description": "Icon emoji or identifier"
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Keywords that trigger this SOP"
+    },
+    "exclude_keywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Keywords to exclude"
+    },
+    "workflow_type": {
+      "type": "string",
+      "default": "multi_step"
+    },
+    "steps": {
+      "type": "object",
+      "description": "JSON object storing the workflow steps configuration"
+    },
+    "auto_send_enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "min_confidence": {
+      "type": "number",
+      "default": 0.85
+    },
+    "max_refund_amount": {
+      "type": "number",
+      "default": 500
+    },
+    "email_template": {
+      "type": "string",
+      "description": "The email template content"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive",
+        "archived",
+        "draft"
+      ],
+      "default": "active"
+    },
+    "is_template": {
+      "type": "boolean",
+      "default": false
+    },
+    "times_used": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "workspace_id",
+    "name",
+    "steps"
+  ]
+}

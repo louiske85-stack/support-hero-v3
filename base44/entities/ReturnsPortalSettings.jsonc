@@ -1,0 +1,288 @@
+{
+  "name": "ReturnsPortalSettings",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string"
+    },
+    "subdomain": {
+      "type": "string"
+    },
+    "logo_url": {
+      "type": "string"
+    },
+    "primary_color": {
+      "type": "string",
+      "default": "#3B82F6"
+    },
+    "secondary_color": {
+      "type": "string",
+      "default": "#1E40AF"
+    },
+    "background_image_url": {
+      "type": "string"
+    },
+    "footer_links": {
+      "type": "object",
+      "properties": {
+        "imprint": {
+          "type": "string"
+        },
+        "privacy": {
+          "type": "string"
+        },
+        "cancellation": {
+          "type": "string"
+        }
+      },
+      "default": {}
+    },
+    "options": {
+      "type": "object",
+      "properties": {
+        "exchange_enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "exchange_variant_filter_in_stock": {
+          "type": "boolean",
+          "default": true
+        },
+        "exchange_variant_filter_with_image": {
+          "type": "boolean",
+          "default": false
+        },
+        "keep_with_discount_enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "keep_discount_percent": {
+          "type": "number",
+          "default": 20
+        },
+        "return_shipping_enabled": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "default": {
+        "exchange_enabled": true,
+        "exchange_variant_filter_in_stock": true,
+        "exchange_variant_filter_with_image": false,
+        "keep_with_discount_enabled": true,
+        "keep_discount_percent": 20,
+        "return_shipping_enabled": true
+      }
+    },
+    "credit_options": {
+      "type": "object",
+      "properties": {
+        "shop_now_enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "voucher_code_enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "voucher_bonus_percent": {
+          "type": "number",
+          "default": 5
+        },
+        "refund_enabled": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "default": {
+        "shop_now_enabled": false,
+        "voucher_code_enabled": true,
+        "voucher_bonus_percent": 5,
+        "refund_enabled": true
+      }
+    },
+    "customer_fields": {
+      "type": "object",
+      "properties": {
+        "reasons": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "required": {
+              "type": "boolean",
+              "default": false
+            },
+            "randomize": {
+              "type": "boolean",
+              "default": false
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [
+                "Passt nicht",
+                "Gef\u00e4llt nicht",
+                "Qualit\u00e4t entspricht nicht",
+                "Falscher Artikel",
+                "Defekt/Besch\u00e4digt"
+              ]
+            },
+            "allow_other": {
+              "type": "boolean",
+              "default": true
+            },
+            "other_requires_text": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "default": {
+            "enabled": true,
+            "required": false,
+            "randomize": false,
+            "options": [
+              "Passt nicht",
+              "Gef\u00e4llt nicht",
+              "Qualit\u00e4t entspricht nicht",
+              "Falscher Artikel",
+              "Defekt/Besch\u00e4digt"
+            ],
+            "allow_other": true,
+            "other_requires_text": false
+          }
+        },
+        "item_condition": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [
+                "Neuwertig mit Etikett",
+                "Neuwertig ohne Etikett",
+                "Getragen",
+                "Besch\u00e4digt"
+              ]
+            }
+          },
+          "default": {
+            "enabled": true,
+            "options": [
+              "Neuwertig mit Etikett",
+              "Neuwertig ohne Etikett",
+              "Getragen",
+              "Besch\u00e4digt"
+            ]
+          }
+        },
+        "proof_photos": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "required": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "default": {
+            "enabled": false,
+            "required": false
+          }
+        }
+      }
+    },
+    "restrictions": {
+      "type": "object",
+      "properties": {
+        "article_once_returnable": {
+          "type": "boolean",
+          "default": true
+        },
+        "order_once_returnable": {
+          "type": "boolean",
+          "default": false
+        },
+        "order_number_required": {
+          "type": "boolean",
+          "default": true
+        },
+        "variant_swatches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "Farbe",
+            "Color"
+          ]
+        },
+        "blocked_product_tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "blocked_skus": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "blocked_order_numbers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "blocked_customer_emails": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "blocked_customer_tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      },
+      "default": {
+        "article_once_returnable": true,
+        "order_once_returnable": false,
+        "order_number_required": true,
+        "variant_swatches": [
+          "Farbe",
+          "Color"
+        ],
+        "blocked_product_tags": [],
+        "blocked_skus": [],
+        "blocked_order_numbers": [],
+        "blocked_customer_emails": [],
+        "blocked_customer_tags": []
+      }
+    }
+  },
+  "required": [
+    "workspace_id"
+  ]
+}

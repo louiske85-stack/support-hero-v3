@@ -1,0 +1,63 @@
+{
+  "name": "SOPVersion",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "description": "CRITICAL: Workspace isolation"
+    },
+    "sop_id": {
+      "type": "string",
+      "description": "Parent SOP ID"
+    },
+    "version_number": {
+      "type": "number",
+      "description": "Version number"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "coverage_criteria": {
+      "type": "object"
+    },
+    "allowed_actions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "constraints": {
+      "type": "object"
+    },
+    "auto_send_allowed": {
+      "type": "boolean",
+      "default": false
+    },
+    "auto_send_confidence_threshold": {
+      "type": "number",
+      "default": 0.85
+    },
+    "response_template": {
+      "type": "string"
+    },
+    "escalation_rules": {
+      "type": "object"
+    },
+    "change_summary": {
+      "type": "string",
+      "description": "Summary of changes in this version"
+    },
+    "changed_by": {
+      "type": "string",
+      "description": "User who created this version"
+    }
+  },
+  "required": [
+    "workspace_id",
+    "sop_id",
+    "version_number"
+  ]
+}

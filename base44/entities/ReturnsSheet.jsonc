@@ -1,0 +1,123 @@
+{
+  "name": "ReturnsSheet",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "description": "CRITICAL: Returns are workspace-specific"
+    },
+    "refund_number": {
+      "type": "number",
+      "description": "Sequential refund number per workspace"
+    },
+    "order_number": {
+      "type": "string",
+      "description": "Shopify order number"
+    },
+    "order_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date of the original order"
+    },
+    "refund_type": {
+      "type": "string",
+      "enum": [
+        "PartialRefund",
+        "FullRefund"
+      ],
+      "description": "Type of refund executed"
+    },
+    "returned_shipment": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the shipment was returned"
+    },
+    "delivery_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date package was delivered"
+    },
+    "request_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date of customer's first refund request"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Customer name"
+    },
+    "customer_email": {
+      "type": "string",
+      "description": "Customer email"
+    },
+    "refund_percentage": {
+      "type": "number",
+      "description": "Percentage of order value refunded"
+    },
+    "refund_amount": {
+      "type": "number",
+      "description": "Absolute refund amount in currency"
+    },
+    "reason": {
+      "type": "string",
+      "description": "Grund f\u00fcr die R\u00fcckerstattung"
+    },
+    "refunded_product": {
+      "type": "string",
+      "description": "Produkt welches zur\u00fcckerstattet wurde"
+    },
+    "ai_decision_log_id": {
+      "type": "string",
+      "description": "Reference to AIDecisionLog"
+    },
+    "email_message_id": {
+      "type": "string",
+      "description": "Reference to EmailMessage"
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "List of fields that were missing data"
+    },
+    "return_reason": {
+      "type": "string",
+      "description": "R\u00fcckgabegrund vom Kunden ausgew\u00e4hlt"
+    },
+    "proof_file_url": {
+      "type": "string",
+      "description": "URL zu Foto/Video-Beweis des Kunden"
+    },
+    "customer_comment": {
+      "type": "string",
+      "description": "Freitextkommentar des Kunden"
+    },
+    "custom_answers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Antworten auf Custom-Fragen"
+    },
+    "condition_completed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Ob die Bedingungsseite ausgef\u00fcllt wurde"
+    }
+  },
+  "required": [
+    "workspace_id",
+    "refund_number",
+    "refund_type",
+    "ai_decision_log_id"
+  ]
+}

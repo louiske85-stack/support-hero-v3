@@ -1,0 +1,47 @@
+{
+  "name": "GmailSyncState",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "description": "CRITICAL: Sync state is workspace-specific"
+    },
+    "integration_account_id": {
+      "type": "string"
+    },
+    "last_history_id": {
+      "type": "string"
+    },
+    "watch_expiration": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "watch_resource_id": {
+      "type": "string"
+    },
+    "last_sync_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sync_status": {
+      "type": "string",
+      "enum": [
+        "Active",
+        "Paused",
+        "Error"
+      ],
+      "default": "Active"
+    },
+    "error_state": {
+      "type": "object"
+    },
+    "messages_synced_count": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "workspace_id",
+    "integration_account_id"
+  ]
+}

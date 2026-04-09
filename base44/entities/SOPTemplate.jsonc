@@ -1,0 +1,41 @@
+{
+  "name": "SOPTemplate",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Template name"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "refund",
+        "replacement",
+        "shipping",
+        "product_inquiry",
+        "general"
+      ],
+      "default": "general"
+    },
+    "description": {
+      "type": "string"
+    },
+    "template_data": {
+      "type": "object",
+      "description": "Complete SOP structure"
+    },
+    "is_system_template": {
+      "type": "boolean",
+      "default": true,
+      "description": "System vs user templates"
+    },
+    "usage_count": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "name",
+    "template_data"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "AIAgentTag",
+  "type": "object",
+  "properties": {
+    "agent_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "default": "draft",
+      "enum": [
+        "draft",
+        "active"
+      ]
+    }
+  },
+  "required": [
+    "agent_id",
+    "name"
+  ]
+}

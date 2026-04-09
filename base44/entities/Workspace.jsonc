@@ -1,0 +1,49 @@
+{
+  "name": "Workspace",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Workspace name"
+    },
+    "owner_email": {
+      "type": "string",
+      "description": "Primary owner email"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "suspended",
+        "trial"
+      ],
+      "default": "active"
+    },
+    "plan": {
+      "type": "string",
+      "enum": [
+        "free",
+        "basic",
+        "pro",
+        "enterprise"
+      ],
+      "default": "free"
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "timezone": {
+          "type": "string",
+          "default": "Europe/Berlin"
+        },
+        "language": {
+          "type": "string",
+          "default": "de"
+        }
+      }
+    }
+  },
+  "required": [
+    "owner_email"
+  ]
+}

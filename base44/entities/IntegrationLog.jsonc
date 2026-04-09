@@ -1,0 +1,72 @@
+{
+  "name": "IntegrationLog",
+  "type": "object",
+  "properties": {
+    "shop_id": {
+      "type": "string"
+    },
+    "integration_account_id": {
+      "type": "string"
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "Gmail",
+        "Shopify"
+      ]
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "watch_created",
+        "watch_renewed",
+        "watch_expired",
+        "token_refreshed",
+        "token_revoked",
+        "sync_started",
+        "sync_completed",
+        "sync_failed",
+        "message_fetched",
+        "message_fetch_failed",
+        "draft_created",
+        "draft_sent",
+        "send_failed",
+        "webhook_received",
+        "api_error"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "success",
+        "error",
+        "warning"
+      ]
+    },
+    "details": {
+      "type": "object",
+      "description": "Event-specific details"
+    },
+    "error_message": {
+      "type": "string"
+    },
+    "related_entity_id": {
+      "type": "string",
+      "description": "ID of related entity (email, decision, etc.)"
+    },
+    "request_payload": {
+      "type": "object",
+      "description": "API request details for debugging"
+    },
+    "response_payload": {
+      "type": "object",
+      "description": "API response details"
+    }
+  },
+  "required": [
+    "shop_id",
+    "provider",
+    "event_type",
+    "status"
+  ]
+}

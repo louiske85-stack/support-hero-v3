@@ -1,0 +1,182 @@
+{
+  "name": "GlobalSettings",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "description": "CRITICAL: Settings are workspace-specific"
+    },
+    "global_language": {
+      "type": "string",
+      "default": "de"
+    },
+    "tone_preset_id": {
+      "type": "string"
+    },
+    "global_max_refund_percent": {
+      "type": "number",
+      "default": 100
+    },
+    "global_max_refund_amount": {
+      "type": "number",
+      "default": 500
+    },
+    "global_auto_send_min_confidence": {
+      "type": "number",
+      "default": 0.85
+    },
+    "require_human_review_for_refunds": {
+      "type": "boolean",
+      "default": true
+    },
+    "require_human_review_for_replacements": {
+      "type": "boolean",
+      "default": false
+    },
+    "company_name": {
+      "type": "string",
+      "description": "Markenname"
+    },
+    "company_address": {
+      "type": "string",
+      "description": "Vollst\u00e4ndige Adresse f\u00fcr E-Mail-Footer"
+    },
+    "company_phone": {
+      "type": "string",
+      "description": "Telefonnummer (optional)"
+    },
+    "company_website": {
+      "type": "string",
+      "description": "Unternehmenswebsite"
+    },
+    "company_logo_url": {
+      "type": "string",
+      "description": "Logo URL"
+    },
+    "support_email": {
+      "type": "string"
+    },
+    "business_hours": {
+      "type": "object"
+    },
+    "auto_send_enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "daily_auto_send_limit": {
+      "type": "number",
+      "default": 100
+    },
+    "google_client_id": {
+      "type": "string"
+    },
+    "google_client_secret": {
+      "type": "string"
+    },
+    "autopilot_settings": {
+      "type": "object",
+      "description": "KI Autopilot Einstellungen (Allgemein-Tab)",
+      "properties": {
+        "critical_handover": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Schl\u00fcssel der F\u00e4lle, die immer an einen Menschen gehen"
+        },
+        "refunds_policy": {
+          "type": "string",
+          "enum": [
+            "none",
+            "fixed_amount",
+            "partial_amount"
+          ],
+          "default": "none"
+        },
+        "refunds_max_eur": {
+          "type": "number",
+          "default": 0
+        },
+        "allowed_answers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "answer_style": {
+          "type": "string",
+          "enum": [
+            "kurz_sachlich",
+            "freundlich_hilfsbereit",
+            "sehr_professionell"
+          ],
+          "default": "freundlich_hilfsbereit"
+        },
+        "uncertainty_behavior": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "flag",
+            "handoff"
+          ],
+          "default": "draft"
+        }
+      }
+    },
+    "partial_refund_settings": {
+      "type": "object",
+      "description": "Partial Refund Einstellungen und E-Mail-Vorlagen",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "auto_escalation": {
+          "type": "boolean",
+          "default": true
+        },
+        "fallback_option": {
+          "type": "string",
+          "enum": [
+            "address",
+            "refund"
+          ],
+          "default": "address"
+        },
+        "tiers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "percentage": {
+                "type": "number"
+              },
+              "waitDays": {
+                "type": "number"
+              },
+              "active": {
+                "type": "boolean"
+              },
+              "emailActive": {
+                "type": "boolean"
+              },
+              "emailSubject": {
+                "type": "string"
+              },
+              "emailBody": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "workspace_id"
+  ]
+}
