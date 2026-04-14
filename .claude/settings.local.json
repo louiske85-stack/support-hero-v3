@@ -1,7 +1,18 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npm run:*)"
+      "Bash(npm run:*)",
+      "Bash(gh repo:*)",
+      "Bash(where gh:*)",
+      "Read(//c/Users/denni/Desktop/**)",
+      "Read(//c/Users/denni/Screenshots/**)",
+      "Read(//c/Users/denni/Pictures/Screenshots/**)",
+      "Bash(npx playwright-cli:*)",
+      "Bash(curl -s \"https://raw.githubusercontent.com/louiske85-stack/supporthero-v22222/main/src/components/ai-agent/AgentHubSidebar.jsx\")",
+      "Bash(curl -s \"https://api.github.com/repos/louiske85-stack/supporthero-v22222/git/trees/main?recursive=1\")",
+      "Bash(curl -sI \"https://api.github.com/repos/louiske85-stack/supporthero-v22222\")",
+      "Bash(rm -f app.png tidio.png mobbin.png app-posteingang.png stripe1.png stripe2.png stripe-dashboards.png stripe-screen1.png supplier-current.png supplier-new.png supplier-mono.png supplier-final.png supplier-v3.png supplier-v4.png supplier-v5.png supplier-v6.png supplier-v7.png supplier-v8.png navattic.png autopilot.png ref-autopilot.png)",
+      "Bash(ls *.png)"
     ]
   }
 }

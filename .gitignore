@@ -16,6 +16,14 @@ dist
 dist-ssr
 *.local
 
+# Playwright-CLI runtime
+.playwright-cli/
+pwscript.js
+pw-config.json
+
+# Local screenshots in project root
+/Screenshot*.png
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

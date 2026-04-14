@@ -1,10 +1,11 @@
 # Support Hero — Style Guide
 
 ## Design Prinzipien
-<!-- Hier Design-Regeln eintragen, z.B.: -->
-<!-- - Modern, clean, minimalistisch -->
-<!-- - Dark Mode first -->
-<!-- - Abgerundete Ecken, weiche Schatten -->
+- **Monochrom first** — Graustufen dominieren. Keine bunten Status-Farben (kein Grün/Rot/Orange für KPIs, Badges, Deltas).
+- **Lila (#645CFF) nur sparsam** als hochwertiger Akzent für primäre Links, CTAs, fokussierte Details.
+- **Hierarchie durch Typo & Whitespace**, nicht durch Farbe oder Kästen.
+- Stripe-Referenz: viel Weißraum, feine Trennlinien, zurückhaltende Typografie.
+- Status/Richtung über Icons oder Punkte (neutral grau) statt Farbe.
 
 ## Farben
 <!-- Primärfarben, Sekundärfarben, Akzente -->
