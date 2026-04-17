@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { LayoutDashboard, Package, MessageSquare, Settings } from 'lucide-react';
+import { LayoutDashboard, Package, Settings, Brain, Workflow } from 'lucide-react';
+import { useSupplier } from './supplierContext';
 
-const navItems = [
-  { key: 'overview',  label: 'Übersicht',    Icon: LayoutDashboard },
-  { key: 'pakete',    label: 'Pakete',        Icon: Package },
-  { key: 'komm',      label: 'Kommunikation', Icon: MessageSquare },
-  { key: 'settings',  label: 'Einstellungen', Icon: Settings },
+const ALL_NAV = [
+  { key: 'overview',  label: 'Übersicht',     Icon: LayoutDashboard, personas: ['brand', 'dropship'] },
+  { key: 'actions',   label: 'Brain-Board',   Icon: Brain,           personas: ['dropship'] },
+  { key: 'pakete',    label: 'Pakete',        Icon: Package,         personas: ['brand', 'dropship'] },
+  { key: 'automate',  label: 'Flows',         Icon: Workflow,        personas: ['brand', 'dropship'] },
+  { key: 'settings',  label: 'Einstellungen', Icon: Settings,        personas: ['brand', 'dropship'] },
 ];
 
 function NavItem({ item, active, onClick }) {
@@ -33,6 +35,11 @@ function NavItem({ item, active, onClick }) {
 }
 
 export default function SupplierSidebar({ activeTab, onTabChange }) {
+  const { persona, personaSelected } = useSupplier();
+  const items = ALL_NAV.filter(n => {
+    if (!personaSelected) return n.key === 'settings';
+    return n.personas.includes(persona);
+  });
   return (
     <div style={{
       width: 200, flexShrink: 0, background: '#FFFFFF',
@@ -41,7 +48,7 @@ export default function SupplierSidebar({ activeTab, onTabChange }) {
       padding: '16px 12px',
     }}>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        {navItems.map(item => (
+        {items.map(item => (
           <NavItem key={item.key} item={item} active={activeTab === item.key} onClick={() => onTabChange(item.key)} />
         ))}
       </div>

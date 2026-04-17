@@ -348,12 +348,10 @@ const kbdStyle = {
   padding: '1px 5px', color: '#475569', margin: '0 2px',
 };
 
-function KlaviyoLogo({ size = 14 }) {
+function KlaviyoLogo({ size = 16 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <rect width="24" height="24" rx="5" fill="#0B132B" />
-      <path d="M7.5 16.5V7.5l4.5 6 4.5-6v9" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <img src="/logos/integrations/klaviyo.png" alt="Klaviyo"
+      style={{ width: size, height: size, objectFit: 'contain', display: 'block', borderRadius: '50%' }} />
   );
 }
 
