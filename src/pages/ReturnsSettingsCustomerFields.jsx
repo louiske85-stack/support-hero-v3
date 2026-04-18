@@ -18,6 +18,7 @@ import {
   Edit3,
   Trash2,
 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -157,10 +158,14 @@ function PreviewSection({ settings }) {
                   Warum möchten Sie den Artikel zurückgeben?
                   {settings.gruendePflicht && <span className="text-red-500 ml-1">*</span>}
                 </p>
-                <select className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm text-gray-500 mb-4">
-                  <option>Grund auswählen...</option>
-                  {settings.gruende?.map((g, i) => <option key={i}>{g}</option>)}
-                </select>
+                <div className="mb-4">
+                  <Select>
+                    <SelectTrigger className="w-full h-9 text-sm"><SelectValue placeholder="Grund auswählen..." /></SelectTrigger>
+                    <SelectContent>
+                      {settings.gruende?.map((g, i) => <SelectItem key={i} value={String(g)}>{g}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
               </>
             )}
 

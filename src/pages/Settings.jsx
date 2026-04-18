@@ -1,10 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 import {
-  Save,
-  CheckCircle2,
   Building2,
   Users,
   Link2,
@@ -45,7 +43,6 @@ export default function Settings() {
   
   const [activeTab, setActiveTab] = useState(getInitialTab);
   const [isSaving, setIsSaving] = useState(false);
-  const [showSuccess, setShowSuccess] = useState(false);
 
   const { data: user } = useQuery({
     queryKey: ['user'],
@@ -93,15 +90,26 @@ export default function Settings() {
     }
   });
 
+  const initialSnapshotRef = useRef(null);
+
   useEffect(() => {
+    if (isLoading || initialSnapshotRef.current) return;
     if (settings.length > 0) {
-      setFormData({
+      const merged = {
         ...formData,
         ...settings[0],
         business_hours: settings[0].business_hours || formData.business_hours
-      });
+      };
+      setFormData(merged);
+      initialSnapshotRef.current = JSON.stringify(merged);
+    } else {
+      initialSnapshotRef.current = JSON.stringify(formData);
     }
-  }, [settings]);
+  }, [settings, isLoading]);
+
+  const hasChanges =
+    initialSnapshotRef.current !== null &&
+    JSON.stringify(formData) !== initialSnapshotRef.current;
 
   const saveMutation = useMutation({
     mutationFn: async (data) => {
@@ -113,8 +121,7 @@ export default function Settings() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['globalSettings'] });
-      setShowSuccess(true);
-      setTimeout(() => setShowSuccess(false), 2000);
+      initialSnapshotRef.current = JSON.stringify(formData);
     },
     onError: (error) => {
       toast.error('Fehler beim Speichern: ' + error.message);
@@ -169,33 +176,15 @@ export default function Settings() {
               </p>
             </div>
             
-            <button 
-              onClick={handleSave}
-              disabled={isSaving || showSuccess}
-              className={cn(
-                "flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors shadow-sm",
-                showSuccess 
-                  ? "bg-green-600 hover:bg-green-700 text-white" 
-                  : "bg-violet-600 hover:bg-violet-700 text-white"
-              )}
-            >
-              {showSuccess ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4" />
-                  Gespeichert
-                </>
-              ) : isSaving ? (
-                <>
-                  <Save className="w-4 h-4 animate-spin" />
-                  Speichert...
-                </>
-              ) : (
-                <>
-                  <Save className="w-4 h-4" />
-                  Speichern
-                </>
-              )}
-            </button>
+            {(hasChanges || isSaving) && (
+              <button
+                onClick={handleSave}
+                disabled={isSaving}
+                className="inline-flex items-center justify-center h-9 px-4 rounded-md text-sm font-medium bg-violet-500 hover:bg-violet-600 text-white transition-colors disabled:opacity-70"
+              >
+                {isSaving ? "Speichert..." : "Speichern"}
+              </button>
+            )}
           </div>
           
           {/* Tabs with Icons */}

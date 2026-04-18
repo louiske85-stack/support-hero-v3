@@ -101,11 +101,12 @@ import Notifications from './pages/Notifications';
 import Comments from './pages/Comments';
 import LiveChat from './pages/LiveChat';
 import Supplier from './pages/Supplier';
-import Pakete from './pages/Pakete';
+import SLAPriority from './pages/SLAPriority';
 import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
+    "SLAPriority": SLAPriority,
     "AIAgentPage": AIAgentPage,
     "AgentDatabase.tsx": agentdatabaseTsx,
 
@@ -158,7 +159,6 @@ export const PAGES = {
     "Comments": Comments,
     "LiveChat": LiveChat,
     "Supplier": Supplier,
-    "Pakete": Pakete,
     "Integrations": Integrations,
     "Help": Help,
     "Notifications": Notifications,

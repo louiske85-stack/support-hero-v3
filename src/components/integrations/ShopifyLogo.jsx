@@ -1,6 +1,6 @@
 import React from 'react';
 
-const SHOPIFY_LOGO_URL = 'https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/6968c54b17675e01a417ffd8/c5c104205_image.png';
+const SHOPIFY_LOGO_URL = 'https://media.base44.com/images/public/69b7d671fa508b29e944fdb4/0efea3036_image.png';
 
 export default function ShopifyLogo({ className }) {
   return (

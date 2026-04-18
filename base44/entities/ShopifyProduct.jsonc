@@ -1,0 +1,197 @@
+{
+  "name": "ShopifyProduct",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string",
+      "description": "Tenant isolation"
+    },
+    "integration_account_id": {
+      "type": "string"
+    },
+    "shopify_product_id": {
+      "type": "string",
+      "description": "Shopify Product ID (numeric)"
+    },
+    "title": {
+      "type": "string"
+    },
+    "handle": {
+      "type": "string"
+    },
+    "body_html": {
+      "type": "string"
+    },
+    "vendor": {
+      "type": "string"
+    },
+    "product_type": {
+      "type": "string"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "draft",
+        "archived"
+      ],
+      "default": "active"
+    },
+    "featured_image_url": {
+      "type": "string"
+    },
+    "images": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "alt": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "price_min": {
+      "type": "number"
+    },
+    "price_max": {
+      "type": "number"
+    },
+    "currency": {
+      "type": "string",
+      "default": "EUR"
+    },
+    "variant_count": {
+      "type": "number",
+      "default": 0
+    },
+    "total_inventory": {
+      "type": "number",
+      "description": "Gesamtbestand aller Varianten. null = Inventar wird nicht verfolgt (\u221e). 0 = ausverkauft."
+    },
+    "inventory_status": {
+      "type": "string",
+      "enum": [
+        "in_stock",
+        "low_stock",
+        "out_of_stock"
+      ],
+      "default": "in_stock"
+    },
+    "inventory_tracked": {
+      "type": "boolean",
+      "default": true,
+      "description": "false wenn Shopify kein Inventar verfolgt (alle Varianten quantityAvailable=null)"
+    },
+    "collections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "handle": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "metafields": {
+      "type": "object"
+    },
+    "variants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "variant_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "compare_at_price": {
+            "type": "number"
+          },
+          "inventory_quantity": {
+            "type": "number",
+            "description": "null wenn Inventar nicht verfolgt wird"
+          },
+          "inventory_tracked": {
+            "type": "boolean",
+            "default": true
+          },
+          "inventory_policy": {
+            "type": "string"
+          },
+          "weight": {
+            "type": "number"
+          },
+          "weight_unit": {
+            "type": "string"
+          },
+          "barcode": {
+            "type": "string"
+          },
+          "option1": {
+            "type": "string"
+          },
+          "option2": {
+            "type": "string"
+          },
+          "option3": {
+            "type": "string"
+          },
+          "is_active_for_agent": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      }
+    },
+    "is_active_for_agent": {
+      "type": "boolean",
+      "default": true
+    },
+    "deleted_in_shopify": {
+      "type": "boolean",
+      "default": false
+    },
+    "last_synced_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "shopify_created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "shopify_updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "workspace_id",
+    "shopify_product_id",
+    "title"
+  ]
+}

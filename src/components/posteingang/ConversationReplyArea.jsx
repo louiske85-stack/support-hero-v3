@@ -137,7 +137,7 @@ export default function ConversationReplyArea({ conversation, replyHeight, onHei
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                   padding: '5px 10px', borderRadius: '8px 0 0 8px',
                   border: 'none', cursor: 'pointer',
-                  background: sendHov ? '#6D28D9' : '#7C3AED',
+                  background: sendHov ? '#4F46E5' : '#6366F1',
                   color: '#FFFFFF', transition: 'background 100ms',
                 }}
               >
@@ -152,7 +152,7 @@ export default function ConversationReplyArea({ conversation, replyHeight, onHei
                   padding: '5px 6px', borderRadius: '0 8px 8px 0',
                   border: 'none', borderLeft: '1px solid rgba(255,255,255,0.25)',
                   cursor: 'pointer',
-                  background: dropHov ? '#6D28D9' : '#7C3AED',
+                  background: dropHov ? '#4F46E5' : '#6366F1',
                   color: '#FFFFFF', transition: 'background 100ms',
                 }}
               >

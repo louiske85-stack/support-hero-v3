@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { ChevronLeft, Save, Mail, RotateCcw, Trash2, Eye, Code, Send, Check, Box } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 // Template Liste Card
 const TemplateListCard = ({ templates, selectedTemplate, onSelect }) => (
@@ -218,11 +219,14 @@ const TemplateEditorCard = ({
           </div>
           
           {/* Dropdown */}
-          <select className="px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-500">
-            <option>Standard</option>
-            <option>Minimal</option>
-            <option>Modern</option>
-          </select>
+          <Select defaultValue="standard">
+            <SelectTrigger className="w-[140px] h-10 text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="standard">Standard</SelectItem>
+              <SelectItem value="minimal">Minimal</SelectItem>
+              <SelectItem value="modern">Modern</SelectItem>
+            </SelectContent>
+          </Select>
           
           {/* Platzhalter Button */}
           <button className="flex items-center gap-2 px-3 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50">
@@ -243,15 +247,14 @@ const TemplateEditorCard = ({
       
       {/* Footer: Test E-Mail */}
       <div className="p-4 border-t border-gray-200 flex items-center gap-3">
-        <select 
-          value={emailProvider}
-          onChange={(e) => setEmailProvider(e.target.value)}
-          className="px-4 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-500"
-        >
-          <option value="mailgun">Mailgun</option>
-          <option value="sendgrid">SendGrid</option>
-          <option value="ses">Amazon SES</option>
-        </select>
+        <Select value={emailProvider} onValueChange={setEmailProvider}>
+          <SelectTrigger className="w-[160px] h-10 text-sm"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="mailgun">Mailgun</SelectItem>
+            <SelectItem value="sendgrid">SendGrid</SelectItem>
+            <SelectItem value="ses">Amazon SES</SelectItem>
+          </SelectContent>
+        </Select>
         
         <input
           type="email"

@@ -31,11 +31,7 @@ export default function NavigationTracker() {
             pageName = matchedKey || null;
         }
 
-        if (isAuthenticated && pageName) {
-            base44.appLogs.logUserInApp(pageName).catch(() => {
-                // Silently fail - logging shouldn't break the app
-            });
-        }
+        // analytics disabled after Base44 removal
     }, [location, isAuthenticated, Pages, mainPageKey]);
 
     return null;

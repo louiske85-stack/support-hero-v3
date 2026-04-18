@@ -18,7 +18,7 @@ export default function PortalQuickActions({ onAction }) {
       </CardHeader>
       <CardContent className="space-y-2">
         {actions.map(({ key, label, Icon }) => (
-          <Button key={key} variant="outline" className="w-full justify-between group" onClick={() => onAction?.(key)}>
+          <Button key={key} variant="outline" className="w-full justify-between group" onClick={() => onAction && onAction(key)}>
             <span className="flex items-center gap-2"><Icon className="h-4 w-4 text-slate-500" /> {label}</span>
             <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-violet-600" />
           </Button>

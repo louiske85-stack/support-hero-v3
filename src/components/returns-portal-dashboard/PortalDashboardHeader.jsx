@@ -10,11 +10,11 @@ export default function PortalDashboardHeader({ onLive, onSave }) {
         <p className="text-slate-500 text-sm">Design & Status im Überblick</p>
       </div>
       <div className="flex items-center gap-2">
-        <Button variant="outline" onClick={onLive} className="gap-2 focus-visible:ring-purple-500">
-          <ExternalLink className="h-4 w-4" /> Live ansehen
+        <Button variant="outline" size="sm" onClick={onLive} className="h-8 px-3 text-xs gap-1.5">
+          <ExternalLink className="h-3.5 w-3.5" /> Live ansehen
         </Button>
-        <Button variant="secondary" onClick={onSave} className="gap-2 focus-visible:ring-purple-500">
-          <Save className="h-4 w-4" /> Änderungen speichern
+        <Button size="sm" onClick={onSave} className="h-8 px-3 text-xs gap-1.5">
+          <Save className="h-3.5 w-3.5" /> Änderungen speichern
         </Button>
       </div>
     </div>

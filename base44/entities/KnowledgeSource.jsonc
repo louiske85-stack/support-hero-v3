@@ -19,10 +19,212 @@
     },
     "name": {
       "type": "string"
+    },
+    "url": {
+      "type": "string",
+      "description": "Die gescannte URL"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Aktiv",
+        "Inaktiv",
+        "Scannt...",
+        "Fehler"
+      ],
+      "default": "Aktiv"
+    },
+    "scan_mode": {
+      "type": "string",
+      "enum": [
+        "single_page",
+        "full_crawl"
+      ],
+      "default": "single_page"
+    },
+    "extraction_mode": {
+      "type": "string",
+      "enum": [
+        "qa_extraction",
+        "fulltext"
+      ],
+      "default": "qa_extraction",
+      "description": "PDF import mode: qa_extraction or fulltext"
+    },
+    "import_mode": {
+      "type": "string",
+      "enum": [
+        "qa_mapping",
+        "table"
+      ],
+      "default": "qa_mapping",
+      "description": "CSV import mode: qa_mapping (Q&A pairs) or table (full table data)"
+    },
+    "full_text": {
+      "type": "string",
+      "description": "Complete PDF text for fulltext mode (plain text for search/AI context)"
+    },
+    "full_text_html": {
+      "type": "string",
+      "description": "HTML-formatted version of PDF content with structure"
+    },
+    "character_count": {
+      "type": "number",
+      "description": "Character count of full_text"
+    },
+    "table_data": {
+      "type": "object",
+      "description": "Full CSV table data for table import mode",
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Column headers"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Array of row objects keyed by column name"
+        },
+        "total_rows": {
+          "type": "number"
+        },
+        "total_columns": {
+          "type": "number"
+        }
+      }
+    },
+    "qa_pairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "frage": {
+            "type": "string"
+          },
+          "antwort": {
+            "type": "string"
+          },
+          "source_domain": {
+            "type": "string"
+          },
+          "is_active": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "frage",
+          "antwort"
+        ]
+      },
+      "description": "Extrahierte Fragen und Antworten"
+    },
+    "scanned_domains": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string"
+          },
+          "page_count": {
+            "type": "number"
+          },
+          "qa_count": {
+            "type": "number"
+          },
+          "is_main": {
+            "type": "boolean"
+          }
+        }
+      },
+      "description": "Auflistung aller gescannten Domains"
+    },
+    "scan_errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "error_type": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Interne Fehler-Logs pro Seite"
+    },
+    "crawl_stats": {
+      "type": "object",
+      "properties": {
+        "sitemap_found": {
+          "type": "boolean"
+        },
+        "sitemap_url": {
+          "type": "string"
+        },
+        "sitemap_count": {
+          "type": "number"
+        },
+        "link_crawl_count": {
+          "type": "number"
+        },
+        "total_urls_discovered": {
+          "type": "number"
+        },
+        "pages_fetched": {
+          "type": "number"
+        },
+        "pages_extracted": {
+          "type": "number"
+        },
+        "pages_skipped": {
+          "type": "number"
+        },
+        "pages_failed": {
+          "type": "number"
+        },
+        "pages_no_qa": {
+          "type": "number"
+        },
+        "total_qa_pairs": {
+          "type": "number"
+        },
+        "avg_qa_per_page": {
+          "type": "number"
+        },
+        "previous_qa_count": {
+          "type": "number"
+        }
+      },
+      "description": "Crawl-Statistiken"
+    },
+    "page_count": {
+      "type": "number",
+      "default": 1
+    },
+    "last_scanned_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "error_message": {
+      "type": "string"
     }
   },
   "required": [
-    "agent_id",
     "type"
   ]
 }

@@ -14,13 +14,16 @@ const RadioGroupItem = React.forwardRef(({ className, ...props }, ref) => {
     (<RadioGroupPrimitive.Item
       ref={ref}
       className={cn(
-        "aspect-square h-4 w-4 rounded-full border border-primary text-primary shadow focus:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+        "shrink-0 rounded-full shadow-none focus:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center",
         className
       )}
+      style={{ width: 15, height: 15, minWidth: 15, border: '1.5px solid #D1D5DB', borderColor: undefined }}
+      data-radio-item=""
       {...props}>
       <RadioGroupPrimitive.Indicator className="flex items-center justify-center">
-        <Circle className="h-3.5 w-3.5 fill-primary" />
+        <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#645CFF', display: 'block' }} />
       </RadioGroupPrimitive.Indicator>
+      <style>{`[data-radio-item][data-state=checked] { border-color: #645CFF !important; }`}</style>
     </RadioGroupPrimitive.Item>)
   );
 })

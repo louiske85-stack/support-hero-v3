@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
-import { X, ChevronLeft, FileText, Upload, Check, Trash2 } from 'lucide-react';
+import { X, ChevronLeft, FileText, Upload, Check, Trash2, Pencil } from 'lucide-react';
 
 const ImportModalStyles = `
   .import-modal-wrapper {
@@ -473,7 +473,7 @@ const EmailPreviewCard = ({ email, onUpdate, onRemove }) => {
           ) : (
             <>
               <button className="preview-action-btn" onClick={() => setIsEditing(true)}>
-                <Edit3 size={14} />
+                <Pencil size={14} />
               </button>
               <button className="preview-action-btn delete" onClick={onRemove}>
                 <Trash2 size={14} />

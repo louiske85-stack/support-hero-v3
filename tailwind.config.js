@@ -2,6 +2,9 @@
 module.exports = {
     darkMode: ["class"],
     content: ["./index.html", "./src/**/*.{ts,tsx,js,jsx}"],
+  safelist: [
+    'data-[state=checked]:bg-[#334155]',
+  ],
   theme: {
   	extend: {
   		borderRadius: {

@@ -6,6 +6,7 @@ import {
   LayoutDashboard, Inbox, MessageSquare, BarChart3,
   Bot, RotateCcw, Shield, MessageCircle, Truck,
   Settings, ChevronDown, HelpCircle, Bell,
+  Headphones, MessageSquareText, Rocket,
 } from "lucide-react";
 
 // Custom puzzle icon for Integrations (no download arrow)
@@ -21,17 +22,6 @@ function PuzzleIcon({ size = 17, color = "#9CA3AF", strokeWidth = 1.8, style }) 
 
 const GROUPS = {
 
-  retouren: {
-    key: "retouren",
-    label: "Retouren",
-    icon: RotateCcw,
-    matchPaths: ["/ReturnsPortalDashboard", "/ReturnsAnalytics", "/ReturnsSettings", "/Returns"],
-    children: [
-      { label: "Portal",        href: "/ReturnsPortalDashboard" },
-      { label: "Analytics",     href: "/ReturnsAnalytics" },
-      { label: "Einstellungen", href: "/ReturnsSettings" },
-    ],
-  },
   disputes: {
     key: "disputes",
     label: "Disputes",
@@ -244,15 +234,24 @@ export default function Sidebar({ currentPage, user }) {
   }
 
   function SectionLabel({ text }) {
-    if (!expanded) return <div style={{ height: 14 }} />;
+    if (!expanded) {
+      return (
+        <div style={{ padding: "10px 10px" }}>
+          <div style={{ height: 1, background: "#E5E7EB" }} />
+        </div>
+      );
+    }
     return (
-      <div style={{
-        fontSize: 11, fontWeight: 600, textTransform: "uppercase",
-        letterSpacing: "0.05em", color: "#9CA3AF",
-        padding: "16px 10px 4px", userSelect: "none",
-      }}>
-        {text}
-      </div>
+      <>
+        <div style={{ height: 1, background: "#E5E7EB", margin: "10px 10px 0" }} />
+        <div style={{
+          fontSize: 11, fontWeight: 600, textTransform: "uppercase",
+          letterSpacing: "0.05em", color: "#9CA3AF",
+          padding: "10px 10px 4px", userSelect: "none",
+        }}>
+          {text}
+        </div>
+      </>
     );
   }
 
@@ -269,7 +268,8 @@ export default function Sidebar({ currentPage, user }) {
           position: "sticky",
           top: 0,
           transition: "width 0.2s ease-out, min-width 0.2s ease-out",
-          overflowX: "hidden",
+          overflow: "visible",
+          zIndex: 50,
           background: "#fff",
           borderRight: "1px solid #E5E7EB",
           display: "flex",
@@ -294,8 +294,8 @@ export default function Sidebar({ currentPage, user }) {
           <NavLink page="Analytics"  icon={BarChart3}       label="Analytics" />
 
           <SectionLabel text="Automatisierung" />
-          <NavLink page="AIAgentPage" icon={Bot} label="KI-Autopilot" />
-          <GroupItem groupKey="retouren" />
+          <NavLink page="AIAgentPage" icon={Bot} label="AI Agent" />
+          <NavLink page="ReturnsPortalDashboard" icon={RotateCcw} label="Retouren" />
           <GroupItem groupKey="disputes" />
           <NavLink page="LiveChat"     icon={MessageCircle} label="Live-Chat" />
 
@@ -307,19 +307,136 @@ export default function Sidebar({ currentPage, user }) {
         {/* Fixed bottom nav */}
         <div style={{ padding: "4px 10px 0", borderTop: "1px solid #F3F4F6", flexShrink: 0 }}>
           <NavLink page="Settings"      icon={Settings}    label="Einstellungen" />
-          <NavLink page="Help"          icon={HelpCircle}  label="Hilfe" />
+          <HelpFlyout expanded={expanded} S={S} />
           <NavLink page="Notifications" icon={Bell}        label="Benachrichtigungen" />
         </div>
 
         {/* Account */}
-        <AccountCard user={user} expanded={expanded} />
+        <AccountCard user={user} expanded={expanded} sidebarExpanded={expanded} />
       </nav>
+  );
+}
+
+// ─── Flyout menu style (shared) ─────────────────────────────────────────────
+
+const flyoutStyle = {
+  position: "absolute",
+  left: "calc(100% + 10px)",
+  bottom: 0,
+  width: 260,
+  background: "#FFFFFF",
+  border: "1px solid #E2E8F0",
+  borderRadius: 12,
+  boxShadow: "0 8px 28px rgba(15,23,42,0.10), 0 2px 6px rgba(15,23,42,0.04)",
+  padding: 6,
+  zIndex: 9999,
+};
+
+const flyoutHeaderStyle = {
+  fontSize: 11,
+  fontWeight: 600,
+  color: "#94A3B8",
+  padding: "10px 12px 8px",
+  textTransform: "uppercase",
+  letterSpacing: "0.06em",
+};
+
+const flyoutDividerStyle = {
+  height: 1,
+  background: "#F1F5F9",
+  margin: "6px 4px",
+};
+
+const menuItemStyle = {
+  display: "flex",
+  alignItems: "center",
+  gap: 10,
+  width: "100%",
+  textAlign: "left",
+  padding: "9px 12px",
+  borderRadius: 8,
+  fontSize: 13,
+  fontWeight: 500,
+  color: "#0F172A",
+  textDecoration: "none",
+  background: "transparent",
+  transition: "background 100ms",
+  border: "none",
+  cursor: "pointer",
+  transition: "background 0.1s",
+};
+
+// ─── HelpFlyout ─────────────────────────────────────────────────────────────
+
+function HelpFlyout({ expanded, S }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const [hov, setHov] = useState(false);
+
+  return (
+    <div ref={ref} style={{ position: "relative" }}>
+      <button
+        onClick={() => setOpen(v => !v)}
+        onMouseEnter={() => setHov(true)}
+        onMouseLeave={() => setHov(false)}
+        style={{
+          ...S.item(false),
+          background: open ? "#F0F0FF" : hov ? "#F9FAFB" : "transparent",
+          color: open ? "#6366F1" : "#374151",
+        }}
+      >
+        <HelpCircle size={17} color={open ? "#6366F1" : "#9CA3AF"} strokeWidth={1.8} style={{ flexShrink: 0 }} />
+        {expanded && <span style={{ flex: 1 }}>Hilfe</span>}
+      </button>
+
+      {open && (
+        <div style={flyoutStyle}>
+          {[
+            { label: "Hilfecenter", icon: HelpCircle, page: "Help" },
+            { label: "Hilfe-Chat", icon: MessageSquareText, page: null },
+            { label: "Erste Schritte", icon: Rocket, page: "Dashboard" },
+          ].map(({ label, icon: Icon, page }) => {
+            const content = (
+              <>
+                <Icon size={15} color="#64748B" strokeWidth={1.8} />
+                {label}
+              </>
+            );
+            const handleEnter = (e) => (e.currentTarget.style.background = "#F8FAFC");
+            const handleLeave = (e) => (e.currentTarget.style.background = "transparent");
+            if (!page) {
+              return (
+                <button key={label} style={{ ...menuItemStyle }}
+                  onClick={() => setOpen(false)}
+                  onMouseEnter={handleEnter} onMouseLeave={handleLeave}>
+                  {content}
+                </button>
+              );
+            }
+            return (
+              <Link key={page} to={createPageUrl(page)} style={menuItemStyle}
+                onClick={() => setOpen(false)}
+                onMouseEnter={handleEnter} onMouseLeave={handleLeave}>
+                {content}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 
 // ─── AccountCard ────────────────────────────────────────────────────────────
 
-function AccountCard({ user, expanded }) {
+function AccountCard({ user, expanded, sidebarExpanded }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -331,30 +448,50 @@ function AccountCard({ user, expanded }) {
 
   return (
     <div ref={ref} style={{ borderTop: "1px solid #E5E7EB", padding: "10px", position: "relative", flexShrink: 0 }}>
-      {open && expanded && (
-        <div style={{
-          position: "absolute", bottom: "calc(100% + 4px)", left: 10, right: 10,
-          background: "#fff", border: "1px solid #E5E7EB", borderRadius: 10,
-          boxShadow: "0 4px 20px rgba(0,0,0,0.08)", padding: 8, zIndex: 50,
-        }}>
-          <div style={{ fontSize: 11, color: "#9CA3AF", padding: "4px 8px 6px" }}>{user?.email || ""}</div>
+      {open && (
+        <div style={flyoutStyle}>
+          <div style={{ padding: "10px 12px 12px", borderBottom: "1px solid #F1F5F9", marginBottom: 4 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <img
+                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&h=80&fit=crop&crop=face"
+                alt="" style={{ width: 34, height: 34, borderRadius: "50%", objectFit: "cover" }}
+              />
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: "#0F172A", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {user?.full_name || "Support Hero"}
+                </div>
+                <div style={{ fontSize: 12, color: "#64748B", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {user?.email || ""}
+                </div>
+              </div>
+            </div>
+            <div style={{ marginTop: 10, display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 9px", background: "#F5F3FF", color: "#645CFF", borderRadius: 999, fontSize: 11, fontWeight: 600, letterSpacing: "0.02em" }}>
+              Pro Plan
+            </div>
+          </div>
           {[
-            { label: "Profil bearbeiten", page: "Settings" },
-            { label: "Billing & Plan",    page: "Billing" },
-          ].map(({ label, page }) => (
+            { label: "Profil bearbeiten", icon: Settings, page: "Settings" },
+            { label: "Billing & Plan", icon: HelpCircle, page: "Billing" },
+          ].map(({ label, icon: Icon, page }) => (
             <Link key={page} to={createPageUrl(page)}
               style={menuItemStyle}
-              onMouseEnter={e => e.currentTarget.style.background = "#F9FAFB"}
+              onClick={() => setOpen(false)}
+              onMouseEnter={e => e.currentTarget.style.background = "#F8FAFC"}
               onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-            >{label}</Link>
+            >
+              <Icon size={15} color="#64748B" strokeWidth={1.8} />
+              {label}
+            </Link>
           ))}
-          <div style={{ borderTop: "1px solid #E5E7EB", margin: "4px 0" }} />
+          <div style={flyoutDividerStyle} />
           <button
-            onClick={() => base44.auth.logout()}
-            style={{ ...menuItemStyle, color: "#EF4444", cursor: "pointer" }}
+            onClick={() => { setOpen(false); base44.auth.logout(); }}
+            style={{ ...menuItemStyle, color: "#EF4444" }}
             onMouseEnter={e => e.currentTarget.style.background = "#FEF2F2"}
             onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-          >Abmelden</button>
+          >
+            Abmelden
+          </button>
         </div>
       )}
 
@@ -384,17 +521,3 @@ function AccountCard({ user, expanded }) {
     </div>
   );
 }
-
-const menuItemStyle = {
-  display: "block",
-  width: "100%",
-  textAlign: "left",
-  padding: "7px 8px",
-  borderRadius: 6,
-  fontSize: 13,
-  color: "#374151",
-  textDecoration: "none",
-  background: "transparent",
-  border: "none",
-  transition: "background 0.1s",
-};

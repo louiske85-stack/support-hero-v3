@@ -48,6 +48,39 @@
     "last_token_refresh": {
       "type": "string",
       "format": "date-time"
+    },
+    "shop_domain": {
+      "type": "string",
+      "description": "For Shopify: e.g. dein-shop.myshopify.com"
+    },
+    "storefront_access_token": {
+      "type": "string",
+      "description": "Shopify Storefront API Token"
+    },
+    "last_sync_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_sync_status": {
+      "type": "string",
+      "enum": [
+        "success",
+        "partial",
+        "failed",
+        "never"
+      ],
+      "default": "never"
+    },
+    "sync_in_progress": {
+      "type": "boolean",
+      "default": false
+    },
+    "product_count": {
+      "type": "number",
+      "default": 0
+    },
+    "sync_error_message": {
+      "type": "string"
     }
   },
   "required": [

@@ -5,7 +5,7 @@ import SectionSchnellaktionen from './sidebar/SectionSchnellaktionen';
 import SectionNotizen from './sidebar/SectionNotizen';
 import SectionRetouren from './sidebar/SectionRetouren';
 
-export default function InboxCustomerSidebar({ conversation, onClose, width }) {
+export default function InboxCustomerSidebar({ conversation, onClose, width, onCustomerDeleted }) {
   if (!conversation) return null;
 
   return (
@@ -31,7 +31,7 @@ export default function InboxCustomerSidebar({ conversation, onClose, width }) {
           .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
           .sidebar-scroll { scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
         `}</style>
-        <SectionKundendaten conversation={conversation} />
+        <SectionKundendaten conversation={conversation} onCustomerDeleted={onCustomerDeleted} />
         <SectionBestellungen />
         <SectionSchnellaktionen />
         <SectionNotizen />

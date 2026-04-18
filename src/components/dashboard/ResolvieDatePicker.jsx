@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Calendar, ChevronLeft, ChevronRight, Check } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Check, X } from 'lucide-react';
 
 const PRESETS = [
   { label: 'Heute', value: 'today', days: 0 },
@@ -9,6 +9,7 @@ const PRESETS = [
   { label: '90 Tage', value: '90d', days: 90 },
   { label: '180 Tage', value: '180d', days: 180 },
   { label: '365 Tage', value: '365d', days: 365 },
+  { label: 'Maximum', value: 'max', days: 3650 },
 ];
 
 const DAY_HEADERS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -64,18 +65,23 @@ function MonthGrid({ year, month, onNav, rangeStart, rangeEnd, onDayClick, hover
           <div key={d} style={{ textAlign: 'center', fontSize: 11, fontWeight: 500, color: '#9CA3AF', padding: '4px 0' }}>{d}</div>
         ))}
         {cells.map((cell, i) => {
+          // Leading/trailing days from other months: leere Zelle rendern, damit das Grid steht
+          if (!cell.current) {
+            return <div key={i} style={{ height: 32 }} />;
+          }
+
           const isStart = isSameDay(cell.date, rangeStart);
           const isEnd = isSameDay(cell.date, effectiveEnd);
-          const inRange = rangeStart && effectiveEnd && isInRange(cell.date, 
+          const inRange = rangeStart && effectiveEnd && isInRange(cell.date,
             rangeStart < effectiveEnd ? rangeStart : effectiveEnd,
             rangeStart < effectiveEnd ? effectiveEnd : rangeStart
           );
           const today = isToday(cell.date);
 
           let bg = 'transparent';
-          let color = cell.current ? '#1A1F36' : '#D1D5DB';
+          let color = '#1A1F36';
           let fontWeight = 400;
-          let borderRadius = '50%';
+          let borderRadius = 8;
 
           if (isStart || isEnd) {
             bg = '#6366F1';
@@ -93,8 +99,9 @@ function MonthGrid({ year, month, onNav, rangeStart, rangeEnd, onDayClick, hover
               onClick={() => cell.current && onDayClick(cell.date)}
               onMouseEnter={() => cell.current && onDayHover(cell.date)}
               style={{
-                textAlign: 'center', fontSize: 13, fontWeight, color,
-                padding: '5px 0', cursor: cell.current ? 'pointer' : 'default',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                height: 32, fontSize: 13, fontWeight, color,
+                cursor: cell.current ? 'pointer' : 'default',
                 background: bg, borderRadius,
                 position: 'relative',
                 transition: 'background 0.1s',
@@ -102,7 +109,7 @@ function MonthGrid({ year, month, onNav, rangeStart, rangeEnd, onDayClick, hover
             >
               {cell.day}
               {today && !isStart && !isEnd && (
-                <div style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', width: 4, height: 4, borderRadius: '50%', background: '#6366F1' }} />
+                <div style={{ position: 'absolute', bottom: 3, left: '50%', transform: 'translateX(-50%)', width: 4, height: 4, borderRadius: '50%', background: '#6366F1' }} />
               )}
             </div>
           );
@@ -117,7 +124,7 @@ const navBtn = {
   display: 'flex', alignItems: 'center', justifyContent: 'center',
 };
 
-export default function ResolvieDatePicker({ value, onChange }) {
+export default function ResolvieDatePicker({ value, onChange, clearValue, clearLabel = 'Zeitraum' }) {
   const [open, setOpen] = useState(false);
   const [leftMonth, setLeftMonth] = useState(() => {
     const now = new Date();
@@ -186,7 +193,18 @@ export default function ResolvieDatePicker({ value, onChange }) {
     ? { year: leftMonth.year + 1, month: 0 }
     : { year: leftMonth.year, month: leftMonth.month + 1 };
 
-  const currentLabel = PRESETS.find(p => p.value === value)?.label || 'Zeitraum';
+  const isCleared = clearValue !== undefined && value === clearValue;
+  const currentLabel = isCleared ? clearLabel : (PRESETS.find(p => p.value === value)?.label || 'Zeitraum');
+  const canClear = clearValue !== undefined && !isCleared;
+
+  const handleClear = (e) => {
+    e.stopPropagation();
+    setRangeStart(null);
+    setRangeEnd(null);
+    setSelecting(false);
+    onChange(clearValue);
+    setOpen(false);
+  };
 
   return (
     <div ref={ref} style={{ position: 'relative' }}>
@@ -195,7 +213,7 @@ export default function ResolvieDatePicker({ value, onChange }) {
         style={{
           display: 'flex', alignItems: 'center', gap: 7,
           background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: 8,
-          padding: '6px 14px', fontSize: 13, fontWeight: 500, color: '#374151',
+          padding: '6px 10px 6px 14px', fontSize: 13, fontWeight: 500, color: '#374151',
           cursor: 'pointer', transition: 'background 0.1s',
         }}
         onMouseEnter={e => e.currentTarget.style.background = '#F9FAFB'}
@@ -203,6 +221,21 @@ export default function ResolvieDatePicker({ value, onChange }) {
       >
         <Calendar size={15} color="#6B7280" />
         <span>{currentLabel}</span>
+        {canClear && (
+          <span
+            onClick={handleClear}
+            title="Zeitraum-Filter zurücksetzen"
+            style={{
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              width: 18, height: 18, marginLeft: 2, borderRadius: 4,
+              color: '#9CA3AF', cursor: 'pointer',
+            }}
+            onMouseEnter={e => { e.currentTarget.style.background = '#F3F4F6'; e.currentTarget.style.color = '#DC2626'; }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#9CA3AF'; }}
+          >
+            <X size={12} strokeWidth={2.4} />
+          </span>
+        )}
       </button>
 
       {open && (

@@ -34,6 +34,36 @@ export function getHeading(range) {
   return RANGE_HEADINGS[range] || 'Letzte 30 Tage';
 }
 
+export function getComparisonLabel(range) {
+  return RANGE_COMPARISON[range] || RANGE_COMPARISON['30d'];
+}
+
+const HUB_KPI_DATA = {
+  today:     { lc: { g: '18', r: '16', q: '89', gC: 12, rC: 9, qC: 4 },   em: { b: '7',  r: '5',  q: '71', bC: -3, rC: 5, qC: 8 } },
+  yesterday: { lc: { g: '22', r: '19', q: '86', gC: 8,  rC: 6, qC: 2 },   em: { b: '9',  r: '7',  q: '78', bC: -2, rC: 4, qC: 6 } },
+  '7d':      { lc: { g: '142', r: '126', q: '89', gC: 12, rC: 9, qC: 4 }, em: { b: '58', r: '44', q: '76', bC: -3, rC: 5, qC: 8 } },
+  '30d':     { lc: { g: '612', r: '541', q: '88', gC: 14, rC: 11, qC: 5 },em: { b: '247', r: '189', q: '77', bC: 2, rC: 7, qC: 9 } },
+  '90d':     { lc: { g: '1.847', r: '1.632', q: '88', gC: 18, rC: 15, qC: 6 }, em: { b: '724', r: '558', q: '77', bC: 6, rC: 9, qC: 11 } },
+  '180d':    { lc: { g: '3.612', r: '3.178', q: '88', gC: 22, rC: 19, qC: 7 }, em: { b: '1.412', r: '1.089', q: '77', bC: 9, rC: 12, qC: 13 } },
+  '365d':    { lc: { g: '7.284', r: '6.412', q: '88', gC: 31, rC: 28, qC: 9 }, em: { b: '2.847', r: '2.194', q: '77', bC: 14, rC: 17, qC: 16 } },
+};
+
+export function getHubKpis(range) {
+  const d = HUB_KPI_DATA[range] || HUB_KPI_DATA['7d'];
+  return {
+    liveChat: [
+      { label: 'Gespräche',     value: d.lc.g, change: d.lc.gC, spark: [30, 45, 38, 55, 48, 68, 62, 75, 70, 82] },
+      { label: 'Gelöst',        value: d.lc.r, change: d.lc.rC, spark: [25, 40, 35, 50, 45, 62, 58, 70, 66, 78] },
+      { label: 'Lösungsquote',  value: d.lc.q, suffix: '%', change: d.lc.qC, spark: [50, 55, 52, 60, 58, 72, 68, 78, 82, 89] },
+    ],
+    email: [
+      { label: 'Bearbeitet',    value: d.em.b, change: d.em.bC, spark: [70, 65, 60, 55, 50, 58, 52, 48, 55, 58] },
+      { label: 'Gelöst',        value: d.em.r, change: d.em.rC, spark: [35, 38, 40, 36, 42, 45, 40, 43, 42, 44] },
+      { label: 'Lösungsquote',  value: d.em.q, suffix: '%', change: d.em.qC, spark: [40, 45, 50, 48, 55, 60, 65, 68, 72, 76] },
+    ],
+  };
+}
+
 export function getKpiData(range) {
   const data = {
     today: { rate: '94%', rateTrend: '+2.1%', tickets: '127', ticketsTrend: '+12%', retouren: '3', retourenTrend: '-1', disputes: '0', disputesTrend: '0', gespart: '€187', gespartTrend: '+8%' },

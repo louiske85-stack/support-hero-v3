@@ -692,12 +692,13 @@ export default function PartialRefundSettingsContent() {
 
       {/* Save Button */}
       <div className="flex justify-end pt-4 border-t border-gray-200">
-        <Button 
-          onClick={handleSave} 
+        <Button
+          onClick={handleSave}
           disabled={saving}
-          className="bg-green-600 hover:bg-green-700"
+          size="sm"
+          className="h-8 px-3 text-xs font-medium bg-green-600 hover:bg-green-700"
         >
-          {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+          {saving && <Loader2 className="w-3 h-3 mr-1.5 animate-spin" />}
           Änderungen speichern
         </Button>
       </div>

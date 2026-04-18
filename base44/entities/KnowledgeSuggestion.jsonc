@@ -1,0 +1,43 @@
+{
+  "name": "KnowledgeSuggestion",
+  "type": "object",
+  "properties": {
+    "workspace_id": {
+      "type": "string"
+    },
+    "frage": {
+      "type": "string"
+    },
+    "antwort": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string",
+      "description": "Warum dieser Vorschlag gemacht wurde"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "email_analysis",
+        "faq_gap",
+        "topic_gap",
+        "manual"
+      ],
+      "default": "faq_gap"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "accepted",
+        "discarded"
+      ],
+      "default": "pending"
+    }
+  },
+  "required": [
+    "frage",
+    "antwort",
+    "status"
+  ]
+}
