@@ -1,0 +1,11 @@
+node_modules
+.env
+*.log
+
+# Runtime data — SQLite DBs, uploaded customer files, generated artifacts
+data/
+data/**
+*.sqlite
+*.sqlite-journal
+*.db
+uploads/

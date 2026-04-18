@@ -316,22 +316,25 @@ export default function AgentContent({ agentId }) {
           <p style={{ fontSize: 14, color: '#697386', margin: '2px 0 0' }}>{tabDescriptions[activeTab]}</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {hasUnsaved && <span style={{ fontSize: 11, color: '#E5993E' }}>Ungespeicherte Änderungen</span>}
-          <button
-            onClick={handleSave}
-            disabled={isSaving}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 6,
-              padding: '8px 16px', borderRadius: 6,
-              border: '1px solid #E3E3E0', background: '#FFFFFF',
-              color: '#425466', fontSize: 14, fontWeight: 500,
-              cursor: isSaving ? 'not-allowed' : 'pointer',
-              opacity: isSaving ? 0.6 : 1,
-            }}
-          >
-            <Save style={{ width: 16, height: 16 }} />
-            {isSaving ? 'Speichert...' : 'Speichern'}
-          </button>
+          {(hasUnsaved || isSaving) && (
+            <button
+              onClick={handleSave}
+              disabled={isSaving}
+              style={{
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                height: 36, padding: '0 16px', borderRadius: 6,
+                border: 'none', background: '#7C6BF2',
+                color: '#FFFFFF', fontSize: 14, fontWeight: 500,
+                cursor: isSaving ? 'not-allowed' : 'pointer',
+                opacity: isSaving ? 0.7 : 1,
+                transition: 'background 0.15s',
+              }}
+              onMouseEnter={(e) => { if (!isSaving) e.currentTarget.style.background = '#6D5CE8'; }}
+              onMouseLeave={(e) => { if (!isSaving) e.currentTarget.style.background = '#7C6BF2'; }}
+            >
+              {isSaving ? 'Speichert...' : 'Speichern'}
+            </button>
+          )}
         </div>
       </div>
 

@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { ChevronLeft, Save, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 // ========== TOGGLE ==========
 function Toggle({ checked, onChange }) {
@@ -58,29 +59,27 @@ function AktionCard({ title, description, enabled, onToggle, children }) {
 function BedingungItem({ bedingung, onChange, onRemove }) {
   return (
     <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200">
-      <select
-        value={bedingung.feld || 'land'}
-        onChange={(e) => onChange({ ...bedingung, feld: e.target.value })}
-        className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm"
-      >
-        <option value="land">Land</option>
-        <option value="retourengrund">Retourengrund</option>
-        <option value="artikelwert">Artikelwert</option>
-        <option value="produkt_tag">Produkt-Tag</option>
-        <option value="kunden_tag">Kunden-Tag</option>
-        <option value="order_tag">Order-Tag</option>
-      </select>
-      <select
-        value={bedingung.operator || 'ist'}
-        onChange={(e) => onChange({ ...bedingung, operator: e.target.value })}
-        className="px-3 py-2 border border-gray-200 rounded-lg text-sm"
-      >
-        <option value="ist">ist</option>
-        <option value="ist_nicht">ist nicht</option>
-        <option value="enthaelt">enthält</option>
-        <option value="groesser">größer als</option>
-        <option value="kleiner">kleiner als</option>
-      </select>
+      <Select value={bedingung.feld || 'land'} onValueChange={(v) => onChange({ ...bedingung, feld: v })}>
+        <SelectTrigger className="flex-1 h-9 text-sm"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="land">Land</SelectItem>
+          <SelectItem value="retourengrund">Retourengrund</SelectItem>
+          <SelectItem value="artikelwert">Artikelwert</SelectItem>
+          <SelectItem value="produkt_tag">Produkt-Tag</SelectItem>
+          <SelectItem value="kunden_tag">Kunden-Tag</SelectItem>
+          <SelectItem value="order_tag">Order-Tag</SelectItem>
+        </SelectContent>
+      </Select>
+      <Select value={bedingung.operator || 'ist'} onValueChange={(v) => onChange({ ...bedingung, operator: v })}>
+        <SelectTrigger className="h-9 w-[140px] text-sm"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="ist">ist</SelectItem>
+          <SelectItem value="ist_nicht">ist nicht</SelectItem>
+          <SelectItem value="enthaelt">enthält</SelectItem>
+          <SelectItem value="groesser">größer als</SelectItem>
+          <SelectItem value="kleiner">kleiner als</SelectItem>
+        </SelectContent>
+      </Select>
       <input
         type="text"
         value={bedingung.wert || ''}
@@ -292,17 +291,16 @@ function DannSection({ aktionen, onChange }) {
           enabled={aktionen.statusSetzen?.enabled}
           onToggle={(val) => updateAktion('statusSetzen', { enabled: val })}
         >
-          <select
-            value={aktionen.statusSetzen?.status || 'angemeldet'}
-            onChange={(e) => updateAktion('statusSetzen', { status: e.target.value })}
-            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
-          >
-            <option value="angemeldet">Angemeldet</option>
-            <option value="in_bearbeitung">In Bearbeitung</option>
-            <option value="versendet">Versendet</option>
-            <option value="erhalten">Erhalten</option>
-            <option value="abgeschlossen">Abgeschlossen</option>
-          </select>
+          <Select value={aktionen.statusSetzen?.status || 'angemeldet'} onValueChange={(v) => updateAktion('statusSetzen', { status: v })}>
+            <SelectTrigger className="w-full h-9 text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="angemeldet">Angemeldet</SelectItem>
+              <SelectItem value="in_bearbeitung">In Bearbeitung</SelectItem>
+              <SelectItem value="versendet">Versendet</SelectItem>
+              <SelectItem value="erhalten">Erhalten</SelectItem>
+              <SelectItem value="abgeschlossen">Abgeschlossen</SelectItem>
+            </SelectContent>
+          </Select>
         </AktionCard>
 
         {/* Notiz hinzufügen */}

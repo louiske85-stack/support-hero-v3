@@ -44,7 +44,12 @@ export default function Posteingang() {
   const [customViews, setCustomViews] = useState([]);
   const [showCreateView, setShowCreateView] = useState(false);
   const [conversations, setConversations] = useState(() =>
-    DEMO_CONVERSATIONS.map(c => ({ ...c, starred: false, snoozedUntil: null }))
+    DEMO_CONVERSATIONS.map(c => ({
+      ...c,
+      customerId: c.customerId || `demo-${c.id}`,
+      starred: false,
+      snoozedUntil: null,
+    }))
   );
   const [showSidebar, setShowSidebar] = useState(true);
 
@@ -207,7 +212,18 @@ export default function Posteingang() {
       {selected && showSidebar && (
         <>
           <DividerHandle onMouseDown={onSidebarDividerDown} />
-          <InboxCustomerSidebar conversation={selected} onClose={() => setShowSidebar(false)} width={sidebarWidth} />
+          <InboxCustomerSidebar
+            conversation={selected}
+            onClose={() => setShowSidebar(false)}
+            width={sidebarWidth}
+            onCustomerDeleted={() => {
+              setConversations(prev => prev.map(c =>
+                c.id === selectedId
+                  ? { ...c, customerName: '— gelöscht —', customerEmail: '', customerDeleted: true }
+                  : c
+              ));
+            }}
+          />
         </>
       )}
 

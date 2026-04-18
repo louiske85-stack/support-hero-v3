@@ -750,7 +750,7 @@ export default function ReturnsSettingsPartialRefund() {
 
       {/* Save Button */}
       <div className="fixed bottom-6 right-6">
-        <Button size="lg" className="bg-green-600 hover:bg-green-700 shadow-lg">
+        <Button className="bg-green-600 hover:bg-green-700 shadow-md h-9 px-4 text-sm">
           Änderungen speichern
         </Button>
       </div>

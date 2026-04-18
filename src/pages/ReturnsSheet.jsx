@@ -7,16 +7,44 @@ import {
   ChevronDown,
   AlertCircle,
   MoreHorizontal,
+  TrendingUp,
+  TrendingDown,
+  Info,
+  RotateCcw,
+  Euro,
+  CheckCircle2,
+  Clock,
+  HelpCircle,
 } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-// Quick Stats Card
-const QuickStatCard = ({ label, value, subtext, color = 'gray' }) => (
-  <div className="bg-white rounded-xl border border-gray-200 px-4 py-3">
-    <p className="text-xs text-gray-500 mb-1">{label}</p>
-    <p className={`text-xl font-bold ${color === 'emerald' ? 'text-emerald-600' : 'text-gray-900'}`}>
-      {value}
-    </p>
-    <p className="text-xs text-gray-400">{subtext}</p>
+// KPI Card — ausdrucksstärker, mit Icon, Trend und Erklärung
+const KpiCard = ({ icon: Icon, iconBg, iconColor, label, value, trend, trendDir, hint }) => (
+  <div className="group bg-white rounded-xl border border-gray-200 p-5 hover:border-gray-300 hover:shadow-sm transition-all">
+    <div className="flex items-start justify-between mb-4">
+      <div className={`w-10 h-10 rounded-lg ${iconBg} flex items-center justify-center flex-shrink-0`}>
+        <Icon className={`w-5 h-5 ${iconColor}`} />
+      </div>
+      {trend && (
+        <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-md ${
+          trendDir === 'up' ? 'text-rose-700 bg-rose-50' :
+          trendDir === 'down' ? 'text-emerald-700 bg-emerald-50' :
+          'text-gray-600 bg-gray-50'
+        }`}>
+          {trendDir === 'up' ? <TrendingUp className="w-3 h-3" /> : trendDir === 'down' ? <TrendingDown className="w-3 h-3" /> : null}
+          {trend}
+        </span>
+      )}
+    </div>
+    <div className="flex items-center gap-1.5 mb-1">
+      <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{label}</p>
+      {hint && (
+        <span title={hint} className="text-gray-300 hover:text-gray-500 cursor-help">
+          <HelpCircle className="w-3 h-3" />
+        </span>
+      )}
+    </div>
+    <p className="text-2xl font-bold text-gray-900 tabular-nums leading-tight">{value}</p>
   </div>
 );
 
@@ -349,51 +377,115 @@ export default function ReturnsSheetPage() {
   });
 
   return (
-    <div className="space-y-6">
-      
-      {/* SECTION 1: Quick Stats */}
-      <div className="grid grid-cols-4 gap-4">
-        <QuickStatCard label="Retouren" value={stats.retouren} subtext="gesamt" />
-        <QuickStatCard label="Volumen" value={`${stats.volumen.toFixed(2)} €`} subtext="Warenwert" />
-        <QuickStatCard label="Genehmigt" value={`${stats.genehmigt}%`} subtext="Genehmigungsrate" color="emerald" />
-        <QuickStatCard label="Ø Bearbeitung" value={`${stats.bearbeitungszeit} Tage`} subtext="Durchschnitt" />
+    <div className="space-y-6 p-6 max-w-[1400px] mx-auto">
+
+      {/* HEADER — Titel + Zeitraum-Filter + Export */}
+      <div className="flex items-end justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Retouren-Übersicht</h1>
+          <p className="text-sm text-gray-500 mt-1 max-w-xl">
+            Wie viel wird zurückgeschickt, warum — und welche Produkte verursachen die meisten Retouren. Finde Muster, bevor sie teuer werden.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Select value={zeitraumFilter} onValueChange={setZeitraumFilter}>
+            <SelectTrigger className="w-[150px] h-9 text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="7">Letzte 7 Tage</SelectItem>
+              <SelectItem value="30">Letzte 30 Tage</SelectItem>
+              <SelectItem value="90">Letzte 90 Tage</SelectItem>
+              <SelectItem value="365">Letzte 365 Tage</SelectItem>
+            </SelectContent>
+          </Select>
+          <button className="inline-flex items-center gap-1.5 h-9 px-3 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50">
+            <Columns3 className="w-4 h-4" /> Spalten
+          </button>
+          <button className="inline-flex items-center gap-1.5 h-9 px-3 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50">
+            <Download className="w-4 h-4" /> Export
+          </button>
+        </div>
       </div>
-      
+
+      {/* SECTION 1: KPI-Karten mit Icons, Trends und Erklärungen */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KpiCard
+          icon={RotateCcw} iconBg="bg-violet-50" iconColor="text-violet-600"
+          label="Retouren"
+          value={stats.retouren}
+          trend="+12%" trendDir="up"
+          hint="Anzahl aller Retouren im gewählten Zeitraum."
+        />
+        <KpiCard
+          icon={Euro} iconBg="bg-rose-50" iconColor="text-rose-600"
+          label="Warenwert"
+          value={`${stats.volumen.toFixed(2)} €`}
+          trend="+8%" trendDir="up"
+          hint="Summe der Werte aller retournierten Artikel — inklusive noch nicht erstatteter Positionen."
+        />
+        <KpiCard
+          icon={CheckCircle2} iconBg="bg-emerald-50" iconColor="text-emerald-600"
+          label="Genehmigungsrate"
+          value={`${stats.genehmigt}%`}
+          trend="+3%" trendDir="down"
+          hint="Anteil der Retouren, die automatisch oder manuell genehmigt wurden."
+        />
+        <KpiCard
+          icon={Clock} iconBg="bg-amber-50" iconColor="text-amber-600"
+          label="Ø Bearbeitungszeit"
+          value={`${stats.bearbeitungszeit} Tage`}
+          trend="-0.4 T" trendDir="down"
+          hint="Mittlere Zeit von Retouren-Anmeldung bis zur Entscheidung."
+        />
+      </div>
+
       {/* SECTION 2: Rückgabegründe + Top Produkte */}
-      <div className="grid grid-cols-5 gap-6">
-        
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
         {/* Rückgabegründe */}
-        <div className="col-span-3 bg-white rounded-2xl border border-gray-200 p-5">
-          <h2 className="text-sm font-bold text-gray-900 mb-4">Warum wird retourniert?</h2>
-          <div className="flex items-center gap-6">
+        <div className="lg:col-span-3 bg-white rounded-2xl border border-gray-200 p-6">
+          <div className="flex items-start justify-between mb-5">
+            <div>
+              <h2 className="text-base font-bold text-gray-900">Warum wird retourniert?</h2>
+              <p className="text-sm text-gray-500 mt-0.5">Die wichtigsten Rückgabegründe — sortiert nach Häufigkeit.</p>
+            </div>
+          </div>
+          <div className="flex items-end gap-6">
             {gruendeStats.map((g) => (
               <GrundItem key={g.grund} {...g} />
             ))}
           </div>
         </div>
-        
+
         {/* Top 3 Retour-Produkte */}
-        <div className="col-span-2 bg-white rounded-2xl border border-gray-200 p-5">
-          <h2 className="text-sm font-bold text-gray-900 mb-4">Höchste Retourenquote</h2>
-          <div className="space-y-3">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200 p-6">
+          <div className="mb-5">
+            <h2 className="text-base font-bold text-gray-900">Problem-Produkte</h2>
+            <p className="text-sm text-gray-500 mt-0.5">Die höchsten Retourenquoten im Sortiment.</p>
+          </div>
+          <div className="space-y-4">
             {produktStats.slice(0, 3).map((p, i) => (
               <TopProduktItem key={p.sku} produkt={p} rank={i + 1} />
             ))}
           </div>
         </div>
-        
+
       </div>
-      
+
       {/* SECTION 3: Produkt-Details (Expandierbar) */}
       <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-gray-900">Produkte mit den meisten Retouren</h2>
-          <span className="text-xs text-gray-500">{produktStats.length} Produkte</span>
+        <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-bold text-gray-900">Produkte mit den meisten Retouren</h2>
+            <p className="text-sm text-gray-500 mt-0.5">Klick auf eine Zeile, um Gründe, problematische Varianten und Wertverlust zu sehen.</p>
+          </div>
+          <span className="text-xs text-gray-500 bg-gray-50 border border-gray-100 px-2.5 py-1 rounded-md tabular-nums">
+            {produktStats.length} Produkte
+          </span>
         </div>
-        
+
         <div className="divide-y divide-gray-100">
           {produktStats.map((produkt) => (
-            <ProduktZeile 
+            <ProduktZeile
               key={produkt.sku}
               produkt={produkt}
               expanded={expandedProdukt === produkt.sku}
@@ -404,47 +496,52 @@ export default function ReturnsSheetPage() {
           ))}
         </div>
       </div>
-      
+
       {/* SECTION 4: Retouren Tabelle */}
       <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-        
-        {/* Filter Bar */}
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+
+        {/* Header */}
+        <div className="px-6 py-5 border-b border-gray-100">
+          <div className="flex items-start justify-between flex-wrap gap-3">
+            <div>
+              <h2 className="text-base font-bold text-gray-900">Alle Retouren</h2>
+              <p className="text-sm text-gray-500 mt-0.5">Detailansicht jeder einzelnen Retoure — durchsuchbar und filterbar.</p>
+            </div>
+            <div className="text-sm text-gray-600 tabular-nums">
+              <strong className="text-gray-900">{filteredRetouren.length}</strong> gefunden ·{' '}
+              <strong className="text-gray-900">{filteredRetouren.reduce((s, r) => s + r.wert, 0).toFixed(2)} €</strong> Warenwert
+            </div>
+          </div>
+
+          {/* Filter Bar */}
+          <div className="flex items-center gap-3 mt-4">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Suchen..."
-                className="pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm w-56 focus:border-violet-500 outline-none"
+                placeholder="Nach ID, Kunde oder Produkt suchen…"
+                className="pl-10 pr-4 h-9 border border-gray-200 rounded-lg text-sm w-72 focus:border-violet-500 focus:ring-2 focus:ring-violet-100 outline-none"
               />
             </div>
-            <select 
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-4 py-2 border border-gray-200 rounded-lg text-sm"
-            >
-              <option value="alle">Alle Status</option>
-              <option value="offen">Offen</option>
-              <option value="genehmigt">Genehmigt</option>
-              <option value="abgeschlossen">Abgeschlossen</option>
-            </select>
-          </div>
-          
-          <div className="flex items-center gap-4 text-sm text-gray-500">
-            <span>Retouren: <strong className="text-gray-900">{filteredRetouren.length}</strong></span>
-            <span>|</span>
-            <span>Volumen: <strong className="text-gray-900">{filteredRetouren.reduce((s, r) => s + r.wert, 0).toFixed(2)} €</strong></span>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-[160px] h-9 text-sm"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="alle">Alle Status</SelectItem>
+                <SelectItem value="offen">Offen</SelectItem>
+                <SelectItem value="genehmigt">Genehmigt</SelectItem>
+                <SelectItem value="abgeschlossen">Abgeschlossen</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
-        
+
         {/* Table */}
         <RetourenTabelle retouren={filteredRetouren} />
-        
+
       </div>
-      
+
     </div>
   );
 }

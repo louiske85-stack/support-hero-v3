@@ -15,12 +15,12 @@ import {
   ChevronRight,
   Package,
   DollarSign,
-  Check,
-  X,
   ArrowDown,
   RefreshCw,
+  Check,
+  ArrowLeftRight,
+  Info,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import PartialRefundFlowsOverview from '@/components/returns/PartialRefundFlowsOverview';
 import PartialRefundFlowBuilder from '@/components/returns/PartialRefundFlowBuilder';
 
@@ -304,335 +304,351 @@ function StrategyBanner({ strategy, onSettingsClick }) {
 
 // ============ STRATEGY MODAL ============
 
+const STRATEGY_OPTIONS = [
+  {
+    id: 'klassisch',
+    label: 'Klassisch',
+    hint: 'Empfohlen für Brands & Retail',
+    tagline: 'Selbstbedienung im Retourenportal',
+    intro:
+      'Kunden wickeln die Retoure eigenständig im Portal ab. Teilrückerstattung lässt sich optional als Alternative aktivieren.',
+    bullets: [
+      'Direkter Selfservice im Retourenportal',
+      'Teilrückerstattung optional als Portal-Option schaltbar',
+      'Rücksendelabel automatisch per E-Mail',
+      'Transparent, kundenfreundlich, hohe Wiederkaufsrate',
+    ],
+    steps: [
+      ['Retoure wird angemeldet', 'direkt über das Retourenportal'],
+      [
+        'Kunde wählt Option',
+        'Rücksendung — oder optional Teilrückerstattung (falls aktiviert)',
+      ],
+      ['Rücksendelabel wird erzeugt', 'Kunde erhält es automatisch per E-Mail'],
+      ['Wareneingang & Prüfung', 'Retoure wird freigegeben, Erstattung ausgelöst'],
+    ],
+  },
+  {
+    id: 'partial',
+    label: 'Teilrückerstattung',
+    hint: 'Empfohlen für Dropshipping',
+    tagline: 'Mehrstufige Verhandlung per E-Mail',
+    intro:
+      'Nach der Retourenanmeldung startet automatisch eine E-Mail-Verhandlung. Der Kunde erhält schrittweise höhere Rabattangebote — die Rücksendung wird bewusst erschwert.',
+    bullets: [
+      'Keine sofortige Rücksendeoption im Portal',
+      'Mehrstufige Angebote per E-Mail (10 % → 30 % → 50 %)',
+      'Kunde wird gezielt von der Rückgabe abgebracht',
+      'Deutlich niedrigere Versand- und Lagerkosten',
+    ],
+    steps: [
+      ['Retoure wird angemeldet', 'über das Retourenportal'],
+      ['Erstes Angebot per E-Mail', '„Behalte die Ware, erhalte 20 % zurück"'],
+      ['Bei Ablehnung', 'nächstes, höheres Angebot (30 %, 50 % …)'],
+      ['Akzeptiert', 'Kunde behält die Ware, Teilbetrag wird erstattet'],
+      ['Alle Angebote abgelehnt', 'Fallback auf klassische Rücksendung', true],
+    ],
+  },
+];
+
 function StrategyModal({ currentStrategy, onSelect, onClose, isFirstTime }) {
   const [selected, setSelected] = useState(currentStrategy || 'klassisch');
 
+  const handleBackdropClick = () => {
+    if (isFirstTime) return;
+    onClose();
+  };
+
   return (
-    <div 
-      className="fixed inset-0 bg-black/50 flex items-center justify-center p-4"
-      style={{ zIndex: 9999, pointerEvents: 'auto' }}
-      onClick={(e) => {
-        // Close when clicking backdrop (only if not first time)
-        if (e.target === e.currentTarget && !isFirstTime) {
-          onClose();
-        }
-      }}
-    >
-      <div 
-        className="bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col"
-        style={{ pointerEvents: 'auto' }}
-        onClick={(e) => e.stopPropagation()}
+    <>
+      <div
+        onClick={handleBackdropClick}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(15,23,42,0.35)',
+          zIndex: 80,
+        }}
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        style={{
+          position: 'fixed',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%,-50%)',
+          width: 'min(760px, 92vw)',
+          maxHeight: '90vh',
+          background: '#FFF',
+          border: '1px solid #E2E8F0',
+          borderRadius: 14,
+          boxShadow: '0 20px 40px rgba(15,23,42,0.18)',
+          zIndex: 81,
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
       >
-        
-        {/* Header */}
-        <div className="p-6 border-b border-gray-200 flex-shrink-0">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900">
-                {isFirstTime ? 'Wähle deine Retouren-Strategie' : 'Retouren-Strategie ändern'}
-              </h2>
-              <p className="text-gray-500 mt-1">
-                Entscheide, wie Retouren in deinem Shop abgewickelt werden sollen.
-              </p>
-            </div>
-            {!isFirstTime && (
-              <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
-                <X className="w-5 h-5 text-gray-500" />
-              </button>
-            )}
-          </div>
-        </div>
-        
-        {/* Content */}
-        <div className="p-6 overflow-y-auto flex-1" style={{ pointerEvents: 'auto' }}>
-          
-          {/* Die 2 Optionen nebeneinander */}
-          <div className="grid grid-cols-2 gap-6 mb-8 items-start">
-            
-            {/* ========== KLASSISCH ========== */}
-            <button 
-              type="button"
-              onClick={() => setSelected('klassisch')}
-              className={`relative bg-white border-2 rounded-2xl p-6 cursor-pointer transition-all text-left ${
-                selected === 'klassisch'
-                  ? 'border-blue-500 shadow-lg shadow-blue-100'
-                  : 'border-gray-200 hover:border-gray-300'
-              }`}
+        {/* Body */}
+        <div style={{ padding: 20, overflowY: 'auto', flex: 1 }}>
+          {/* Header: icon + title + description */}
+          <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+            <div
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 10,
+                flexShrink: 0,
+                background: '#EEF2FF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
             >
-              {/* Radio */}
-              <div className="absolute top-4 right-4">
-                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
-                  selected === 'klassisch' ? 'border-blue-500' : 'border-gray-300'
-                }`}>
-                  {selected === 'klassisch' && (
-                    <div className="w-3 h-3 rounded-full bg-blue-500" />
-                  )}
-                </div>
-              </div>
-              
-              {/* Icon */}
-              <div className="w-14 h-14 rounded-xl bg-blue-500 flex items-center justify-center mb-4">
-                <Package className="w-7 h-7 text-white" />
-              </div>
-              
-              {/* Title */}
-              <h3 className="text-xl font-bold text-gray-900 mb-1">Klassisch</h3>
-              <p className="text-gray-500 mb-3">Label & Rücksendung</p>
-              
-              {/* Best for */}
-              <div className="inline-block px-3 py-1.5 bg-blue-50 text-blue-700 rounded-lg text-sm mb-4">
-                Ideal für Shops mit Fokus auf Transparenz, Markenvertrauen und langfristige Kundenzufriedenheit
-              </div>
-              
-              {/* Features */}
-              <div className="space-y-2 mb-6">
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <Check className="w-4 h-4 text-blue-500" />
-                  <span>Klarer, etablierter Rückgabeprozess</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <Check className="w-4 h-4 text-blue-500" />
-                  <span>Kunden erhalten automatisch alle Rücksendeinformationen</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <Check className="w-4 h-4 text-blue-500" />
-                  <span>Ware wird physisch zurückgeführt und geprüft</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <Check className="w-4 h-4 text-blue-500" />
-                  <span>Stärkt Vertrauen und Wiederkaufsrate</span>
-                </div>
-              </div>
-
-              {/* Detaillierte Erklärung */}
-              <div className="bg-blue-50 rounded-xl p-4">
-                <p className="text-xs font-medium text-blue-600 uppercase mb-3">SO FUNKTIONIERT'S:</p>
-                <ol className="text-sm text-gray-700 space-y-3">
-                  <li className="flex items-start gap-3">
-                    <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 text-xs font-bold flex items-center justify-center flex-shrink-0">1</span>
-                    <span><strong>Kunde meldet Retoure an</strong> – über das Retourenportal in deinem Shop</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 text-xs font-bold flex items-center justify-center flex-shrink-0">2</span>
-                    <span><strong>Retourenlabel wird generiert</strong> – Kunde erhält Label automatisch per E-Mail</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 text-xs font-bold flex items-center justify-center flex-shrink-0">3</span>
-                    <span><strong>Kunde sendet Ware zurück</strong> – mit dem Label zur Rücksendeadresse</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 text-xs font-bold flex items-center justify-center flex-shrink-0">4</span>
-                    <span><strong>Wareneingang & Prüfung</strong> – Ware wird geprüft und Erstattung bearbeitet</span>
-                  </li>
-                </ol>
-              </div>
-
-              </button>
-            
-            {/* ========== PARTIAL REFUND ========== */}
-            <button 
-              type="button"
-              onClick={() => setSelected('partial')}
-              className={`relative bg-white border-2 rounded-2xl p-6 cursor-pointer transition-all text-left ${
-                selected === 'partial'
-                  ? 'border-green-500 shadow-lg shadow-green-100'
-                  : 'border-gray-200 hover:border-gray-300'
-              }`}
-            >
-              {/* Badge */}
-              <div className="absolute -top-3 right-4">
-                <span className="px-3 py-1 bg-green-500 text-white text-xs font-medium rounded-full shadow">
-                  Kosten sparen
-                </span>
-              </div>
-              
-              {/* Radio */}
-              <div className="absolute top-4 right-4 mt-4">
-                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
-                  selected === 'partial' ? 'border-green-500' : 'border-gray-300'
-                }`}>
-                  {selected === 'partial' && (
-                    <div className="w-3 h-3 rounded-full bg-green-500" />
-                  )}
-                </div>
-              </div>
-              
-              {/* Icon */}
-              <div className="w-14 h-14 rounded-xl bg-green-500 flex items-center justify-center mb-4">
-                <DollarSign className="w-7 h-7 text-white" />
-              </div>
-              
-              {/* Title */}
-              <h3 className="text-xl font-bold text-gray-900 mb-1">Teilrückerstattung</h3>
-              <p className="text-gray-500 mb-3">Angebote & Klärung per E-Mail</p>
-              
-              {/* Best for */}
-              <div className="inline-block px-3 py-1.5 bg-green-50 text-green-700 rounded-lg text-sm mb-4">
-                Geeignet für Shops, die Retouren bewusst reduzieren und Kosten sparen möchten
-              </div>
-              
-              {/* Transparenz-Hinweis */}
-              <div className="px-3 py-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 mb-4">
-                <strong>💡 Wichtig:</strong> Kunden erhalten kein sofortiges Rücksende-Label, sondern zuerst Angebote per E-Mail. Das macht Rücksenden aufwändiger – viele akzeptieren deshalb ein Angebot und behalten die Ware.
-              </div>
-              
-              {/* Vorteile für dich */}
-              <div className="mb-4">
-                <p className="text-xs font-semibold text-green-600 uppercase tracking-wide mb-2">Vorteile für dich</p>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-gray-600">
-                    <Check className="w-4 h-4 text-green-500 flex-shrink-0" />
-                    <span>Deutlich weniger Rücksendungen</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-gray-600">
-                    <Check className="w-4 h-4 text-green-500 flex-shrink-0" />
-                    <span>Niedrigere Versand- und Bearbeitungskosten</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-gray-600">
-                    <Check className="w-4 h-4 text-green-500 flex-shrink-0" />
-                    <span>Mehrstufige Angebote (z.B. 10% → 30% → 50%)</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-gray-600">
-                    <Check className="w-4 h-4 text-green-500 flex-shrink-0" />
-                    <span>Kein manueller Aufwand nötig</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Detaillierte Erklärung */}
-              <div className="bg-green-50 rounded-xl p-4">
-                <p className="text-xs font-medium text-green-600 uppercase mb-3">SO FUNKTIONIERT'S:</p>
-                <ol className="text-sm text-gray-700 space-y-3">
-                  <li className="flex items-start gap-3">
-                    <span className="w-6 h-6 rounded-full bg-green-100 text-green-600 text-xs font-bold flex items-center justify-center flex-shrink-0">1</span>
-                    <span><strong>Kunde meldet Retoure an</strong> – über das Retourenportal in deinem Shop</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="w-6 h-6 rounded-full bg-green-100 text-green-600 text-xs font-bold flex items-center justify-center flex-shrink-0">2</span>
-                    <span><strong>Angebot per E-Mail</strong> – z.B. "Behalte die Ware, erhalte 20% zurück"</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="w-6 h-6 rounded-full bg-green-100 text-green-600 text-xs font-bold flex items-center justify-center flex-shrink-0">3</span>
-                    <span><strong>Ablehnung? Nächstes Angebot</strong> – automatisch höher (30%, 50%...)</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="w-6 h-6 rounded-full bg-green-100 text-green-600 text-xs font-bold flex items-center justify-center flex-shrink-0">4</span>
-                    <span><strong>Akzeptiert → Teilerstattung</strong> – Kunde behält Ware, du sparst Versand</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="w-6 h-6 rounded-full bg-gray-200 text-gray-500 text-xs font-bold flex items-center justify-center flex-shrink-0">5</span>
-                    <span className="text-gray-500"><strong>Alle Angebote abgelehnt?</strong> → Automatischer Wechsel zum klassischen Retourenprozess</span>
-                  </li>
-                </ol>
-              </div>
-
-              </button>
-            
-          </div>
-          
-          {/* Vergleichstabelle */}
-          <div className="bg-gray-50 rounded-xl p-6">
-            <h4 className="font-semibold text-gray-900 mb-4">Vergleich auf einen Blick</h4>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left py-2 font-medium text-gray-500"></th>
-                  <th className="text-center py-2 font-medium text-blue-600">🔵 Klassisch</th>
-                  <th className="text-center py-2 font-medium text-green-600">🟢 Teilrückerstattung</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                <tr>
-                  <td className="py-3 text-gray-600">Rücksendekosten</td>
-                  <td className="py-3 text-center">Händler oder Kunde</td>
-                  <td className="py-3 text-center text-green-600 font-medium">Keine ✓</td>
-                </tr>
-                <tr>
-                  <td className="py-3 text-gray-600">Ware kommt zurück</td>
-                  <td className="py-3 text-center text-blue-600 font-medium">Ja ✓</td>
-                  <td className="py-3 text-center">Optional (oft nicht)</td>
-                </tr>
-                <tr>
-                  <td className="py-3 text-gray-600">Bearbeitungszeit</td>
-                  <td className="py-3 text-center">1–5 Werktage</td>
-                  <td className="py-3 text-center">Abhängig vom Kunden</td>
-                </tr>
-                <tr>
-                  <td className="py-3 text-gray-600">Prozess</td>
-                  <td className="py-3 text-center">Fester Ablauf mit Lager</td>
-                  <td className="py-3 text-center">Mehrstufige E-Mail-Logik</td>
-                </tr>
-                <tr>
-                  <td className="py-3 text-gray-600">Kundenerlebnis</td>
-                  <td className="py-3 text-center text-blue-600 font-medium">Einfach & vertraut ✓</td>
-                  <td className="py-3 text-center">Aufwendiger</td>
-                </tr>
-                <tr>
-                  <td className="py-3 text-gray-600">Kundenbindung</td>
-                  <td className="py-3 text-center text-blue-600 font-medium">Sehr hoch ✓</td>
-                  <td className="py-3 text-center">Mittel</td>
-                </tr>
-                <tr>
-                  <td className="py-3 text-gray-600">Kosteneffizienz</td>
-                  <td className="py-3 text-center">Gering</td>
-                  <td className="py-3 text-center text-green-600 font-medium">Sehr hoch ✓</td>
-                </tr>
-                <tr>
-                  <td className="py-3 text-gray-600">Ideal für</td>
-                  <td className="py-3 text-center">Transparenz & Markenvertrauen</td>
-                  <td className="py-3 text-center">Kostenkontrolle & Effizienz</td>
-                </tr>
-              </tbody>
-            </table>
-            
-            {/* Hinweis-Box */}
-            <div className="mt-5 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-              <p className="text-sm text-amber-800">
-                <strong>💡 Hinweis:</strong> Bei der Teilrückerstattung wird der Rückgabeprozess bewusst komplexer gestaltet. 
-                Kunden erhalten mehrere Alternativangebote statt einer direkten Retoure. 
-                Dadurch brechen viele Rückgaben ab – Versand- und Lagerkosten werden reduziert.
-              </p>
+              <ArrowLeftRight size={18} color="#6366F1" strokeWidth={2} />
             </div>
-          </div>
-          
-        </div>
-        
-        {/* Footer */}
-        <div className="p-6 border-t border-gray-200 bg-gray-50 flex-shrink-0">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-500">
-              {isFirstTime 
-                ? 'Du kannst die Strategie später jederzeit ändern.'
-                : '⚠️ Das Ändern kann aktive Retouren-Prozesse beeinflussen.'
-              }
-            </p>
-            <div className="flex items-center gap-3">
-              {!isFirstTime && (
-                <Button
-                  onClick={onClose}
-                  variant="ghost"
-                  className="px-5 py-2.5"
-                >
-                  Abbrechen
-                </Button>
-              )}
-              <Button
-                onClick={() => onSelect(selected)}
-                className={`px-6 py-2.5 text-white flex items-center gap-2 ${
-                  selected === 'klassisch'
-                    ? 'bg-blue-600 hover:bg-blue-700'
-                    : 'bg-green-600 hover:bg-green-700'
-                }`}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 15, fontWeight: 600, color: '#0F172A' }}>
+                {isFirstTime ? 'Retouren-Strategie wählen' : 'Retouren-Strategie ändern'}
+              </div>
+              <div
+                style={{
+                  fontSize: 13,
+                  color: '#64748B',
+                  lineHeight: 1.55,
+                  marginTop: 6,
+                }}
               >
-                <Check className="w-5 h-5" />
-                {isFirstTime ? 'Strategie aktivieren' : 'Strategie ändern'}
-              </Button>
+                Entscheide, wie Kunden ihre Rückgabe abwickeln — per Selfservice im
+                Portal oder per geführter E-Mail-Verhandlung.
+              </div>
             </div>
           </div>
+
+          {/* Options — nebeneinander */}
+          <div
+            style={{
+              marginTop: 18,
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: 10,
+            }}
+          >
+            {STRATEGY_OPTIONS.map((opt) => {
+              const isSelected = selected === opt.id;
+              return (
+                <button
+                  type="button"
+                  key={opt.id}
+                  onClick={() => setSelected(opt.id)}
+                  style={{
+                    textAlign: 'left',
+                    padding: 14,
+                    background: '#FFF',
+                    border: `1px solid ${isSelected ? '#6366F1' : '#E2E8F0'}`,
+                    boxShadow: isSelected ? '0 0 0 1px #6366F1' : 'none',
+                    borderRadius: 10,
+                    cursor: 'pointer',
+                    transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
+                    display: 'flex',
+                    flexDirection: 'column',
+                  }}
+                >
+                  {/* Header row: radio + label */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: 10,
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 16,
+                        height: 16,
+                        borderRadius: '50%',
+                        border: `1.5px solid ${isSelected ? '#6366F1' : '#CBD5E1'}`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                        marginTop: 2,
+                        background: '#FFF',
+                      }}
+                    >
+                      {isSelected && (
+                        <span
+                          style={{
+                            width: 7,
+                            height: 7,
+                            borderRadius: '50%',
+                            background: '#6366F1',
+                          }}
+                        />
+                      )}
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div
+                        style={{ fontSize: 13.5, fontWeight: 600, color: '#0F172A' }}
+                      >
+                        {opt.label}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 12,
+                          color: '#64748B',
+                          marginTop: 2,
+                          lineHeight: 1.5,
+                        }}
+                      >
+                        {opt.tagline}
+                      </div>
+                      {opt.hint && (
+                        <div
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 600,
+                            color: '#64748B',
+                            marginTop: 6,
+                            letterSpacing: '0.06em',
+                            textTransform: 'uppercase',
+                          }}
+                        >
+                          {opt.hint}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Body: intro + bullets (always shown, both columns equal) */}
+                  <div
+                    style={{
+                      marginTop: 12,
+                      paddingTop: 12,
+                      borderTop: '1px solid #F1F5F9',
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: 12.5,
+                        color: '#475569',
+                        lineHeight: 1.55,
+                      }}
+                    >
+                      {opt.intro}
+                    </div>
+                    <div
+                      style={{
+                        marginTop: 10,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 5,
+                      }}
+                    >
+                      {opt.bullets.map((b) => (
+                        <div
+                          key={b}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: 6,
+                            fontSize: 12,
+                            color: '#475569',
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          <Check
+                            size={11}
+                            color="#94A3B8"
+                            strokeWidth={2.5}
+                            style={{ marginTop: 3, flexShrink: 0 }}
+                          />
+                          <span>{b}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Info callout */}
+          <div
+            style={{
+              marginTop: 14,
+              padding: '10px 12px',
+              background: '#F8FAFC',
+              border: '1px solid #E2E8F0',
+              borderRadius: 8,
+              fontSize: 12,
+              color: '#475569',
+              lineHeight: 1.5,
+              display: 'flex',
+              gap: 8,
+              alignItems: 'flex-start',
+            }}
+          >
+            <Info
+              size={13}
+              color="#94A3B8"
+              strokeWidth={2}
+              style={{ marginTop: 2, flexShrink: 0 }}
+            />
+            <span>
+              Beide Strategien unterstützen Teilrückerstattungen. Klassisch bietet sie
+              optional im Portal an — bei der E-Mail-Verhandlung wird sie zum Kernprozess.
+            </span>
+          </div>
         </div>
-        
+
+        {/* Footer */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            gap: 8,
+            padding: '14px 20px',
+            borderTop: '1px solid #F1F5F9',
+            background: '#FFF',
+          }}
+        >
+          {!isFirstTime && (
+            <button
+              onClick={onClose}
+              style={{
+                padding: '8px 16px',
+                fontSize: 13,
+                fontWeight: 500,
+                color: '#334155',
+                background: '#FFF',
+                border: '1px solid #E2E8F0',
+                borderRadius: 8,
+                cursor: 'pointer',
+              }}
+            >
+              Abbrechen
+            </button>
+          )}
+          <button
+            onClick={() => onSelect(selected)}
+            style={{
+              padding: '8px 16px',
+              fontSize: 13,
+              fontWeight: 500,
+              color: '#FFF',
+              background: '#6366F1',
+              border: 'none',
+              borderRadius: 8,
+              cursor: 'pointer',
+            }}
+          >
+            {isFirstTime ? 'Strategie aktivieren' : 'Strategie übernehmen'}
+          </button>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 

@@ -5,26 +5,18 @@ import {
   Upload,
   Play,
   Loader2,
-  Copy,
   Save,
   RotateCcw,
-  Bot,
-  Target,
-  Lightbulb,
-  Send,
-  FileText,
-  AlertTriangle,
   Info,
-  ArrowRight,
   X,
   Truck,
   DollarSign,
   RefreshCw,
   AlertCircle,
   XCircle,
-  Package,
-  User,
+  FileText,
 } from "lucide-react";
+import ResponseDetailsPanel from "@/components/ai-agent/ResponseDetailsPanel";
 
 const scenarios = [
   { id: 'return', icon: RotateCcw, label: 'Rückgabe', prompt: 'Hallo, ich möchte meine Bestellung zurückgeben. Sie wurde vor 10 Tagen geliefert.' },
@@ -75,405 +67,233 @@ Ihr Support-Team`,
   generationTime: 1.2,
 };
 
-const ScenarioPill = ({ icon: Icon, label, active, onClick }) => (
+const pad2 = (n) => String(n).padStart(2, "0");
+
+const ScenarioRow = ({ index, label, active, onClick }) => (
   <button
     onClick={onClick}
-    className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition-all ${
-      active 
-        ? 'bg-violet-100 border-violet-300 text-violet-700' 
-        : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
+    className={`group w-full flex items-baseline gap-4 py-2.5 text-left border-b border-slate-100 last:border-b-0 transition-colors ${
+      active ? "" : "hover:bg-slate-50/60"
     }`}
   >
-    <Icon className="w-4 h-4" />
-    {label}
+    <span
+      className={`text-[11px] font-semibold tabular-nums w-6 flex-shrink-0 ${
+        active ? "text-slate-900" : "text-slate-400"
+      }`}
+      style={{ fontVariantNumeric: "tabular-nums" }}
+    >
+      {pad2(index)}
+    </span>
+    <span
+      className={`text-[14px] leading-snug ${
+        active ? "font-medium text-slate-900" : "text-slate-700"
+      }`}
+    >
+      {label}
+    </span>
+    <span className="ml-auto text-[11px] uppercase tracking-[0.14em] text-slate-300 group-hover:text-slate-500 transition-colors">
+      Wählen
+    </span>
   </button>
 );
 
 const InputSection = ({ query, setQuery, onTest, isLoading, selectedScenario, onSelectScenario }) => (
-  <div className="bg-white rounded-xl border border-gray-200 p-6">
-    
-    <div className="mb-6">
-      <h3 className="text-lg font-semibold text-gray-900 mb-2">
-        Anfrage eingeben
+  <div className="bg-white rounded-xl border border-slate-200/80 px-8 py-10 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+    {/* Editorial header */}
+    <header className="mb-10 max-w-md">
+      <div className="text-[11px] font-medium uppercase tracking-[0.22em] text-slate-400">
+        Testlauf
+      </div>
+      <h3 className="mt-3 text-[22px] font-semibold tracking-tight text-slate-900 leading-tight">
+        Eine Anfrage mit dem Assistenten durchspielen
       </h3>
-      <p className="text-sm text-gray-500">
-        Simuliere eine echte Kundenanfrage und schau wie der Agent reagiert
+      <p className="mt-2 text-[13.5px] leading-relaxed text-slate-500">
+        Schreibe eine Nachricht, so wie sie ein Kunde formulieren würde. Der
+        Assistent antwortet anschließend auf Basis der aktuellen Konfiguration.
       </p>
-    </div>
-    
-    <div className="mb-6">
-      <label className="text-sm font-medium text-gray-700 mb-3 block">
-        Schnell-Szenarien:
-      </label>
-      
-      <div className="grid grid-cols-2 gap-2 mb-4">
-        <ScenarioPill 
-          icon={scenarios[0].icon}
-          label={scenarios[0].label}
-          active={selectedScenario === scenarios[0].id}
-          onClick={() => onSelectScenario(scenarios[0].id)}
-        />
-        <ScenarioPill 
-          icon={scenarios[1].icon}
-          label={scenarios[1].label}
-          active={selectedScenario === scenarios[1].id}
-          onClick={() => onSelectScenario(scenarios[1].id)}
-        />
-        <ScenarioPill 
-          icon={scenarios[2].icon}
-          label={scenarios[2].label}
-          active={selectedScenario === scenarios[2].id}
-          onClick={() => onSelectScenario(scenarios[2].id)}
-        />
-        <ScenarioPill 
-          icon={scenarios[3].icon}
-          label={scenarios[3].label}
-          active={selectedScenario === scenarios[3].id}
-          onClick={() => onSelectScenario(scenarios[3].id)}
-        />
+    </header>
+
+    {/* Scenarios — editorial list */}
+    <section className="mb-10">
+      <div className="mb-3 text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">
+        Ausgangspunkt wählen
       </div>
-      
-      <div className="grid grid-cols-2 gap-2">
-        <ScenarioPill 
-          icon={scenarios[4].icon}
-          label={scenarios[4].label}
-          active={selectedScenario === scenarios[4].id}
-          onClick={() => onSelectScenario(scenarios[4].id)}
-        />
-        <ScenarioPill 
-          icon={scenarios[5].icon}
-          label={scenarios[5].label}
-          active={selectedScenario === scenarios[5].id}
-          onClick={() => onSelectScenario(scenarios[5].id)}
-        />
+      <div className="border-t border-slate-100">
+        {scenarios.map((s, i) => (
+          <ScenarioRow
+            key={s.id}
+            index={i + 1}
+            label={s.label}
+            active={selectedScenario === s.id}
+            onClick={() => onSelectScenario(s.id)}
+          />
+        ))}
       </div>
-    </div>
-    
-    <div className="mb-4">
-      <label className="text-sm font-medium text-gray-700 mb-2 block">
-        Kundenanfrage:
-      </label>
+    </section>
+
+    {/* Message input */}
+    <section className="mb-8">
+      <div className="mb-3 flex items-baseline justify-between">
+        <label
+          htmlFor="testmessage"
+          className="text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400"
+        >
+          Nachricht
+        </label>
+        <span
+          className="text-[11px] text-slate-400 tabular-nums"
+          style={{ fontVariantNumeric: "tabular-nums" }}
+        >
+          {query.length} / 2000
+        </span>
+      </div>
       <textarea
+        id="testmessage"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        rows={12}
-        placeholder="Hallo, ich möchte meine Bestellung zurückgeben. Sie wurde vor 10 Tagen geliefert."
-        className="w-full p-4 border border-gray-300 rounded-lg resize-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500 text-sm"
+        rows={8}
+        placeholder="Hallo, ich habe meine Bestellung vor zehn Tagen erhalten und möchte sie gerne zurücksenden …"
+        className="w-full p-4 border border-slate-200 rounded-lg resize-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-500 text-[14px] leading-relaxed text-slate-800 placeholder:text-slate-400 transition-colors"
       />
-      <div className="flex items-center justify-between mt-2 text-xs text-gray-400">
-        <span>{query.length} Zeichen</span>
-        <span>Max. 2000 Zeichen</span>
-      </div>
-    </div>
-    
-    <button
-      onClick={onTest}
-      disabled={!query || isLoading}
-      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-violet-600 hover:bg-violet-700 disabled:bg-gray-300 text-white rounded-xl text-sm font-semibold transition-colors shadow-lg"
-    >
-      {isLoading ? (
-        <>
-          <Loader2 className="w-5 h-5 animate-spin" />
-          Agent analysiert...
-        </>
-      ) : (
-        <>
-          <Play className="w-5 h-5" />
-          Test ausführen
-        </>
-      )}
-    </button>
-    
-    <div className="mt-4 flex items-start gap-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
-      <Info className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
-      <p className="text-xs text-blue-800">
-        Der Agent analysiert die Anfrage, wählt passende SOPs aus und generiert eine Antwort. 
-        Die Konfidenz bestimmt ob Auto-Send möglich ist.
+    </section>
+
+    {/* Submit */}
+    <div className="flex items-center justify-between gap-6">
+      <p className="text-[12.5px] text-slate-500 leading-relaxed max-w-xs">
+        Der Assistent durchsucht seine Wissensdatenbank und erstellt einen
+        Antwortvorschlag.
       </p>
+      <button
+        onClick={onTest}
+        disabled={!query || isLoading}
+        className="inline-flex items-center justify-center h-10 px-6 rounded-md bg-slate-900 text-[13.5px] font-medium text-white hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
+      >
+        {isLoading ? "Assistent denkt nach …" : "Antwort anfragen"}
+      </button>
     </div>
-    
   </div>
 );
 
 const ResultSectionEmpty = () => (
-  <div className="bg-white rounded-xl border border-gray-200 p-6 flex items-center justify-center min-h-[600px]">
-    <div className="text-center max-w-md">
-      
-      <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-violet-100 to-purple-100 flex items-center justify-center mx-auto mb-4">
-        <MessageSquare className="w-10 h-10 text-violet-600" />
+  <div className="bg-white rounded-xl border border-slate-200/80 px-8 py-16 flex items-center justify-center shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+    <div className="max-w-sm text-center">
+      <div className="text-[11px] font-medium uppercase tracking-[0.22em] text-slate-400">
+        Noch keine Antwort
       </div>
-      
-      <h4 className="text-lg font-semibold text-gray-900 mb-2">
-        Bereit zum Testen
-      </h4>
-      <p className="text-sm text-gray-500 mb-6">
-        Sende eine Anfrage um zu sehen, wie der Agent reagieren würde
+      <p className="mt-4 text-[14.5px] leading-relaxed text-slate-600">
+        Sobald du eine Nachricht abschickst, erscheint hier die Antwort des
+        Assistenten — mit einem Bericht, wie sie zustande gekommen ist.
       </p>
-      
-      <div className="p-4 bg-gray-50 rounded-xl border border-gray-200">
-        <div className="text-xs font-medium text-gray-700 mb-2">Tipp:</div>
-        <p className="text-xs text-gray-600">
-          Wähle ein Schnell-Szenario oder schreibe eine eigene Anfrage
-        </p>
-      </div>
-      
     </div>
   </div>
 );
 
-const ResultSectionWithData = ({ query, response, onReset, onOpenMassTest }) => (
-  <div className="space-y-4">
-    
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-      
-      <div className="px-6 py-4 bg-gradient-to-r from-violet-600 to-purple-600 text-white">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-            <Bot className="w-5 h-5 text-white" />
+const confidenceToStatus = (confidence, decision) => {
+  if (decision === "escalate" || confidence < 60) return "escalated";
+  if (decision === "auto-send" && confidence >= 90) return "sent";
+  return "draft";
+};
+
+const ResultSectionWithData = ({ query, response, onReset, onOpenMassTest }) => {
+  const status = confidenceToStatus(response.confidence, response.decision);
+  const sources = (response.usedSOPs || [])
+    .filter((s) => s.confidence > 0)
+    .map((s) => ({ title: s.name, category: s.category, score: s.confidence }));
+
+  const rawSteps = (response.reasoning || []).map((step) =>
+    typeof step === "string" ? step.replace(/<[^>]+>/g, "") : String(step)
+  );
+  const steps = rawSteps.length
+    ? rawSteps.map((label, i) => ({
+        label,
+        state: i === rawSteps.length - 1 ? "current" : "done",
+      }))
+    : [
+        { label: "Nachricht empfangen", state: "done" },
+        { label: "Wissensdatenbank durchsucht", state: "done" },
+        { label: "Antwort generiert", state: "current" },
+      ];
+
+  return (
+    <div className="flex flex-col gap-5">
+      {/* Transcript — editorial style */}
+      <article className="rounded-xl border border-slate-200/80 bg-white px-8 py-10 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <header className="mb-8 flex items-baseline justify-between gap-6">
+          <div>
+            <div className="text-[11px] font-medium uppercase tracking-[0.22em] text-slate-400">
+              Gespräch
+            </div>
+            <h3 className="mt-2 text-[20px] font-semibold tracking-tight text-slate-900 leading-tight">
+              Antwort des Assistenten
+            </h3>
           </div>
-          <div className="flex-1">
-            <h3 className="font-semibold text-white">Agent Antwort</h3>
-            <p className="text-xs text-violet-100">Generiert in {response.generationTime}s</p>
-          </div>
-          <button className="p-2 hover:bg-white/10 rounded-lg transition-colors">
-            <Copy className="w-4 h-4 text-white" />
+          <button
+            onClick={onReset}
+            className="text-[12.5px] font-medium text-slate-500 hover:text-slate-900 transition-colors"
+          >
+            Neu beginnen
           </button>
-        </div>
-      </div>
-      
-      <div className="p-6">
-        <div className="prose prose-sm max-w-none">
-          <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
+        </header>
+
+        {/* Customer message */}
+        <section className="mb-7">
+          <div className="mb-2 text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">
+            Kunde
+          </div>
+          <p className="text-[14.5px] leading-[1.7] text-slate-700 whitespace-pre-line">
+            {query}
+          </p>
+        </section>
+
+        <div className="my-7 h-px bg-slate-100" />
+
+        {/* Assistant response */}
+        <section>
+          <div className="mb-2 flex items-baseline justify-between gap-4">
+            <div className="text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">
+              Assistent
+            </div>
+            <div
+              className="text-[11px] text-slate-400 tabular-nums"
+              style={{ fontVariantNumeric: "tabular-nums" }}
+            >
+              {response.generationTime} s
+            </div>
+          </div>
+          <p className="text-[14.5px] leading-[1.7] text-slate-900 whitespace-pre-line">
             {response.text}
           </p>
-        </div>
+        </section>
+      </article>
+
+      {/* Response details */}
+      <div className="rounded-xl border border-slate-200/80 bg-white overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <ResponseDetailsPanel
+          status={status}
+          responseTime={`${response.generationTime} s`}
+          confidence={response.confidence}
+          model="gpt-4o-mini"
+          decisionPath={steps}
+          knowledgeSources={sources}
+          functionCalls={[]}
+        />
       </div>
-      
+
+      {/* Footer actions — textual */}
+      <div className="flex items-center justify-between gap-4 pt-1">
+        <button
+          onClick={onOpenMassTest}
+          className="text-[12.5px] font-medium text-slate-500 hover:text-slate-900 transition-colors"
+        >
+          Mehrere Anfragen testen
+        </button>
+        <button className="inline-flex items-center justify-center h-9 px-5 rounded-md bg-slate-900 text-[13px] font-medium text-white hover:bg-slate-800 transition-colors">
+          Testlauf speichern
+        </button>
+      </div>
     </div>
-    
-    <div className="bg-white rounded-xl border-2 border-violet-200 p-6">
-      
-      <div className="flex items-center gap-3 mb-4">
-        <div className="w-12 h-12 rounded-xl bg-violet-100 flex items-center justify-center">
-          <Target className="w-6 h-6 text-violet-600" />
-        </div>
-        <div className="flex-1">
-          <h4 className="font-semibold text-gray-900">KI-Konfidenz</h4>
-          <p className="text-xs text-gray-500">Wie sicher ist sich der Agent?</p>
-        </div>
-      </div>
-      
-      <div className="mb-4">
-        <div className="flex items-end gap-3 mb-2">
-          <div className="text-5xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
-            {response.confidence}%
-          </div>
-          <div className={`mb-2 px-3 py-1 rounded-full text-sm font-semibold ${
-            response.confidence >= 90 ? 'bg-green-100 text-green-700' :
-            response.confidence >= 70 ? 'bg-amber-100 text-amber-700' :
-            'bg-red-100 text-red-700'
-          }`}>
-            {response.confidence >= 90 ? 'Sehr sicher' :
-             response.confidence >= 70 ? 'Sicher' :
-             'Unsicher'}
-          </div>
-        </div>
-        
-        <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
-          <div 
-            className={`h-full rounded-full transition-all duration-1000 ${
-              response.confidence >= 90 ? 'bg-gradient-to-r from-green-500 to-emerald-500' :
-              response.confidence >= 70 ? 'bg-gradient-to-r from-amber-500 to-orange-500' :
-              'bg-gradient-to-r from-red-500 to-rose-500'
-            }`}
-            style={{ width: `${response.confidence}%` }}
-          />
-        </div>
-      </div>
-      
-      <div className="p-4 bg-violet-50 rounded-lg border border-violet-200">
-        <div className="flex items-start gap-2">
-          <Info className="w-4 h-4 text-violet-600 flex-shrink-0 mt-0.5" />
-          <div className="text-xs text-violet-800">
-            {response.confidence >= 90 && (
-              <p><strong>Auto-Send möglich:</strong> Der Agent ist sehr sicher. Diese Antwort kann automatisch gesendet werden.</p>
-            )}
-            {response.confidence >= 70 && response.confidence < 90 && (
-              <p><strong>Prüfung empfohlen:</strong> Der Agent ist sich relativ sicher, aber eine manuelle Prüfung wird empfohlen.</p>
-            )}
-            {response.confidence < 70 && (
-              <p><strong>Eskalation nötig:</strong> Der Agent ist unsicher. Diese Anfrage sollte von einem Menschen bearbeitet werden.</p>
-            )}
-          </div>
-        </div>
-      </div>
-      
-      {/* Partial Refund Empfehlung */}
-      {response.partialRefundRecommended && (
-        <div className="mt-4 p-4 bg-green-50 rounded-lg border-2 border-green-300">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center flex-shrink-0">
-              <DollarSign className="w-5 h-5 text-green-600" />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-green-800 mb-1">💡 Partial Refund empfohlen!</p>
-              <p className="text-xs text-green-700">
-                Der Kunde möchte retournieren. Statt klassischer Retoure könnte ein Partial Refund Angebot 
-                (z.B. 20% Erstattung ohne Rücksendung) angeboten werden.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-      
-    </div>
-    
-    <div className="bg-white rounded-xl border border-gray-200 p-6">
-      
-      <div className="flex items-center gap-3 mb-4">
-        <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
-          <Lightbulb className="w-5 h-5 text-blue-600" />
-        </div>
-        <div className="flex-1">
-          <h4 className="font-semibold text-gray-900">Agent Entscheidung</h4>
-          <p className="text-xs text-gray-500">Was würde der Agent tun?</p>
-        </div>
-      </div>
-      
-      <div className="space-y-3">
-        
-        <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
-          <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-            response.decision === 'auto-send' ? 'bg-green-100' :
-            response.decision === 'draft' ? 'bg-blue-100' :
-            'bg-amber-100'
-          }`}>
-            {response.decision === 'auto-send' && <Send className="w-6 h-6 text-green-600" />}
-            {response.decision === 'draft' && <FileText className="w-6 h-6 text-blue-600" />}
-            {response.decision === 'escalate' && <AlertTriangle className="w-6 h-6 text-amber-600" />}
-          </div>
-          
-          <div className="flex-1">
-            <div className={`text-sm font-semibold mb-1 ${
-              response.decision === 'auto-send' ? 'text-green-700' :
-              response.decision === 'draft' ? 'text-blue-700' :
-              'text-amber-700'
-            }`}>
-              {response.decision === 'auto-send' && 'Automatisch senden'}
-              {response.decision === 'draft' && 'Als Entwurf speichern'}
-              {response.decision === 'escalate' && 'An Mensch eskalieren'}
-            </div>
-            <div className="text-xs text-gray-600">
-              {response.decision === 'auto-send' && 'Antwort wird direkt an den Kunden gesendet'}
-              {response.decision === 'draft' && 'Entwurf wird zur Prüfung vorgelegt'}
-              {response.decision === 'escalate' && 'Ticket wird an Support-Team weitergeleitet'}
-            </div>
-          </div>
-        </div>
-        
-        <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
-          <div className="text-xs font-medium text-blue-900 mb-3">Entscheidungsgrundlage:</div>
-          <div className="space-y-2">
-            {response.reasoning.map((step, i) => (
-              <div key={i} className="flex items-start gap-2 text-xs text-blue-800">
-                <div className="w-5 h-5 rounded-full bg-blue-200 flex items-center justify-center flex-shrink-0 font-semibold text-blue-900">
-                  {i + 1}
-                </div>
-                <span>{step}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        
-      </div>
-      
-    </div>
-    
-    <div className="bg-white rounded-xl border border-gray-200 p-6">
-      
-      <div className="flex items-center gap-3 mb-4">
-        <div className="w-10 h-10 rounded-xl bg-purple-100 flex items-center justify-center">
-          <FileText className="w-5 h-5 text-purple-600" />
-        </div>
-        <div className="flex-1">
-          <h4 className="font-semibold text-gray-900">Verwendete SOPs</h4>
-          <p className="text-xs text-gray-500">{response.usedSOPs.length} Dokumente genutzt</p>
-        </div>
-      </div>
-      
-      <div className="space-y-2">
-        {response.usedSOPs.map((sop, i) => (
-          <div key={i} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
-            <div className="w-10 h-10 rounded-lg bg-violet-100 flex items-center justify-center">
-              <span className="text-sm font-bold text-violet-600">#{i + 1}</span>
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-sm font-medium text-gray-900 truncate">{sop.name}</div>
-              <div className="text-xs text-gray-500">Kategorie: {sop.category}</div>
-            </div>
-            <div className="text-right">
-              <div className={`text-sm font-semibold ${
-                sop.confidence >= 90 ? 'text-green-600' :
-                sop.confidence >= 70 ? 'text-amber-600' :
-                'text-red-600'
-              }`}>
-                {sop.confidence}%
-              </div>
-              <div className="text-xs text-gray-500">Match</div>
-            </div>
-          </div>
-        ))}
-      </div>
-      
-    </div>
-    
-    <div className="bg-gradient-to-br from-indigo-600 via-purple-600 to-violet-600 rounded-xl p-6 text-white relative overflow-hidden">
-      
-      <div className="absolute top-0 right-0 w-40 h-40 bg-white/10 rounded-full -translate-y-20 translate-x-20" />
-      
-      <div className="relative">
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center flex-shrink-0">
-            <Upload className="w-6 h-6 text-white" />
-          </div>
-          
-          <div className="flex-1">
-            <h4 className="text-lg font-semibold mb-2">Mehrere Anfragen auf einmal testen?</h4>
-            <p className="text-violet-100 text-sm mb-4">
-              Importiere eine CSV-Datei mit mehreren Anfragen und teste deinen Agenten mit Massen-Tests. 
-              Perfekt um die Performance zu analysieren.
-            </p>
-            
-            <button 
-              onClick={onOpenMassTest}
-              className="flex items-center gap-2 px-4 py-2 bg-white text-violet-700 rounded-lg text-sm font-semibold hover:bg-violet-50 transition-colors shadow-lg"
-            >
-              <Upload className="w-4 h-4" />
-              Massen-Test starten
-              <ArrowRight className="w-4 h-4 ml-1" />
-            </button>
-          </div>
-        </div>
-      </div>
-      
-    </div>
-    
-    <div className="flex gap-3">
-      <button 
-        onClick={onReset}
-        className="flex-1 flex items-center justify-center gap-2 px-4 py-3 border border-gray-300 bg-white rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-      >
-        <RotateCcw className="w-4 h-4" />
-        Neuer Test
-      </button>
-      <button className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-sm font-medium transition-colors shadow-sm">
-        <Save className="w-4 h-4" />
-        Test speichern
-      </button>
-    </div>
-    
-  </div>
-);
+  );
+};
 
 const MassTestModal = ({ isOpen, onClose }) => {
   if (!isOpen) return null;

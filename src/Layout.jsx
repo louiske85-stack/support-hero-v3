@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
+import ReturnsHubSidebar from '@/components/returns/ReturnsHubSidebar';
 import { cn } from '@/lib/utils';
 import { Toaster } from 'sonner';
 import { LanguageProvider } from '@/components/i18n/LanguageProvider';
@@ -15,22 +16,7 @@ import { AnimatePresence } from 'framer-motion';
 
 
 function OnboardingWrapper() {
-  const { showSetupWizard, setShowSetupWizard } = useOnboarding();
-
-  const handleCompleteSetup = () => {
-    setShowSetupWizard(false);
-  };
-
-  return (
-    <>
-      <AnimatePresence>
-        {showSetupWizard && (
-          <SetupWizard onComplete={handleCompleteSetup} />
-        )}
-      </AnimatePresence>
-      <OnboardingTour />
-    </>
-  );
+  return null;
 }
 
 const pageTitles = {
@@ -45,7 +31,7 @@ const pageTitles = {
   ReturnsSheet: 'Retouren',
   EmailDetail: 'E-Mail Details',
   SOPEditor: 'SOP Editor',
-  AIAgentPage: 'KI Autopilot',
+  AIAgentPage: 'Einstellungen',
   ReturnsPortalDashboard: 'Retouren',
   ReturnsPortalSettings: 'Retouren',
   ReturnsSettingsOptions: 'Retouren',
@@ -76,7 +62,7 @@ export default function Layout({ children, currentPageName }) {
     return (
       <ThemeProvider>
         <LanguageProvider>
-          <Toaster position="top-right" />
+          <Toaster position="bottom-right" />
           {children}
         </LanguageProvider>
       </ThemeProvider>
@@ -94,10 +80,13 @@ export default function Layout({ children, currentPageName }) {
               .fixed.inset-0:not(.b44-overlay) { pointer-events: none !important; }
             `}</style>
           )}
-          <Toaster position="top-right" />
+          <Toaster position="bottom-right" />
           <Sidebar currentPage={currentPageName} user={user} />
+          {(typeof currentPageName === 'string' && currentPageName.startsWith('Returns')) && (
+            <ReturnsHubSidebar />
+          )}
           <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', flex: 1, minWidth: 0 }}>
-            <main className={cn((currentPageName === 'Inbox' || currentPageName === 'AIAgentPage' || currentPageName === 'Integrations' || currentPageName === 'Posteingang' || currentPageName === 'Supplier') ? 'p-0' : 'p-6 md:p-8', 'flex-1 min-h-0')} style={(currentPageName === 'Integrations' || currentPageName === 'Posteingang') ? { background: '#FFFFFF' } : undefined} role="main">
+            <main className={cn((currentPageName === 'Inbox' || currentPageName === 'AIAgentPage' || currentPageName === 'Integrations' || currentPageName === 'Posteingang') ? 'p-0' : 'p-6 md:p-8', 'flex-1 min-h-0')} style={(currentPageName === 'Integrations' || currentPageName === 'Posteingang') ? { background: '#FFFFFF' } : undefined} role="main">
               {children}
             </main>
             {!inIframe && <OnboardingWrapper />}

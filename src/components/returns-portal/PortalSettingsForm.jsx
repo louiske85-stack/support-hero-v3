@@ -284,9 +284,10 @@ export default function PortalSettingsForm({ settings = {}, onChange, onSave }) 
       <div className="p-4 border-t border-gray-200 bg-gray-50">
         <Button
           onClick={onSave}
-          className="w-full bg-violet-600 hover:bg-violet-700 text-white"
+          size="sm"
+          className="h-8 px-3 text-xs font-medium bg-violet-600 hover:bg-violet-700 text-white ml-auto flex"
         >
-          💾 Änderungen speichern
+          Änderungen speichern
         </Button>
       </div>
     </div>

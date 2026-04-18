@@ -3,41 +3,58 @@ import { Search, Settings, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import FilterDropdown from '@/components/integrations/FilterDropdown';
+import ShopifyConnectModal from '@/components/shopify/ShopifyConnectModal';
+import GmailOAuthConnect from '@/components/integrations/GmailOAuthConnect';
+import IMAPSMTPForm from '@/components/integrations/IMAPSMTPForm';
+import { X } from 'lucide-react';
 
 // ── Integration Data ──────────────────────────────────────────────────────────
 
 const INTEGRATIONS = [
-  // E-Mail
-  { id: 'gmail',      category: 'E-Mail',         name: 'Gmail',            desc: 'Empfange und beantworte Support-Emails direkt in Support-Hero.',        status: 'connected', logo: 'https://upload.wikimedia.org/wikipedia/commons/7/7e/Gmail_icon_%282020%29.svg' },
-  { id: 'outlook',    category: 'E-Mail',         name: 'Outlook',          desc: 'Microsoft Outlook Integration für deinen Support-Posteingang.',          status: 'available', logo: 'https://upload.wikimedia.org/wikipedia/commons/d/df/Microsoft_Office_Outlook_%282018–present%29.svg' },
-  { id: 'smtp',       category: 'E-Mail',         name: 'Custom SMTP',      desc: 'Eigene Domain für E-Mail-Versand nutzen.',                               status: 'available', logo: null, initials: 'SM' },
-  { id: 'imap',       category: 'E-Mail',         name: 'IMAP',             desc: 'Beliebigen E-Mail-Provider verbinden.',                                  status: 'available', logo: null, initials: 'IM' },
-  // E-Commerce
-  { id: 'shopify',    category: 'E-Commerce',     name: 'Shopify',          desc: 'Bestellungen, Kunden und Retouren synchronisieren.',                     status: 'connected', logo: 'https://cdn.worldvectorlogo.com/logos/shopify.svg' },
-  { id: 'woocommerce',category: 'E-Commerce',     name: 'WooCommerce',      desc: 'WordPress WooCommerce Integration.',                                     status: 'available', logo: 'https://cdn.worldvectorlogo.com/logos/woocommerce.svg' },
-  { id: 'shopware',   category: 'E-Commerce',     name: 'Shopware',         desc: 'Shopware 6 Anbindung für deinen Online-Shop.',                           status: 'soon',      logo: null, initials: 'SW' },
-  // Zahlung
-  { id: 'paypal',     category: 'Zahlung',        name: 'PayPal',           desc: 'Disputes und Zahlungsstatus automatisch tracken.',                       status: 'available', logo: 'https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg' },
-  { id: 'klarna',     category: 'Zahlung',        name: 'Klarna',           desc: 'Klarna Disputes und Retouren verwalten.',                                status: 'available', logo: 'https://upload.wikimedia.org/wikipedia/commons/4/40/Klarna_Payment_Badge.svg' },
-  { id: 'stripe',     category: 'Zahlung',        name: 'Stripe',           desc: 'Stripe Payments und Subscriptions.',                                     status: 'available', logo: 'https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg' },
-  { id: 'mollie',     category: 'Zahlung',        name: 'Mollie',           desc: 'Mollie Zahlungen integrieren.',                                          status: 'soon',      logo: null, initials: 'MO' },
-  // Kommunikation
-  { id: 'slack',      category: 'Kommunikation',  name: 'Slack',            desc: 'Benachrichtigungen und Eskalationen direkt in Slack.',                   status: 'available', logo: 'https://upload.wikimedia.org/wikipedia/commons/d/d5/Slack_icon_2019.svg' },
-  { id: 'whatsapp',   category: 'Kommunikation',  name: 'WhatsApp',         desc: 'WhatsApp Business API für Kundensupport.',                               status: 'soon',      logo: 'https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg' },
-  { id: 'teams',      category: 'Kommunikation',  name: 'Microsoft Teams',  desc: 'Team-Benachrichtigungen via Microsoft Teams.',                           status: 'soon',      logo: null, initials: 'MT' },
-  // Analytics
-  { id: 'ga4',        category: 'Analytics',      name: 'Google Analytics', desc: 'Support-Metriken in GA4 tracken.',                                       status: 'available', logo: 'https://upload.wikimedia.org/wikipedia/commons/7/77/GAnalytics.svg' },
-  // Versand
-  { id: 'dhl',        category: 'Versand',        name: 'DHL',              desc: 'Tracking-Status automatisch abrufen.',                                   status: 'available', logo: 'https://upload.wikimedia.org/wikipedia/commons/a/a6/DHL_Express_logo.svg' },
-  { id: 'dpd',        category: 'Versand',        name: 'DPD',              desc: 'DPD Sendungsverfolgung.',                                                status: 'soon',      logo: null, initials: 'DP' },
-  { id: 'hermes',     category: 'Versand',        name: 'Hermes',           desc: 'Hermes Paket-Tracking.',                                                 status: 'soon',      logo: null, initials: 'HE' },
+  // ── E-Mail — echte Setup-Flows vorhanden ─────────────────────────────────
+  { id: 'gmail',        category: 'E-Mail',     name: 'Gmail',           desc: 'Empfange und beantworte Support-Emails direkt in Support-Hero.',           status: 'available', logo: 'https://upload.wikimedia.org/wikipedia/commons/7/7e/Gmail_icon_%282020%29.svg' },
+  { id: 'outlook',      category: 'E-Mail',     name: 'Outlook',         desc: 'Microsoft 365 / Outlook-Posteingang verbinden.',                            status: 'available', logo: '/logos/outlook.jpeg' },
+  { id: 'imap',         category: 'E-Mail',     name: 'IMAP / SMTP',     desc: 'Beliebigen E-Mail-Provider per IMAP und SMTP anbinden.',                    status: 'available', logo: 'https://cdn-icons-png.flaticon.com/512/732/732200.png' },
+
+  // ── E-Commerce ───────────────────────────────────────────────────────────
+  { id: 'shopify',      category: 'E-Commerce', name: 'Shopify',         desc: 'Bestellungen, Kunden und Produkte live synchronisieren.',                   status: 'available', logo: '/logos/shopify.png' },
+  { id: 'woocommerce',  category: 'E-Commerce', name: 'WooCommerce',     desc: 'WordPress-basierter Shop anbinden — Bestellungen und Produkte.',            status: 'soon',      logo: '/logos/woocommerce.png' },
+  { id: 'shopware',     category: 'E-Commerce', name: 'Shopware',        desc: 'Shopware 6 Storefront anbinden.',                                           status: 'soon',      logo: 'https://cdn.worldvectorlogo.com/logos/shopware-2.svg' },
+
+  // ── Zahlung & Disputes ───────────────────────────────────────────────────
+  { id: 'paypal',       category: 'Zahlung',    name: 'PayPal',          desc: 'Disputes, Rückerstattungen und Zahlungsstatus direkt verwalten.',           status: 'soon',      logo: '/logos/paypal.png' },
+  { id: 'klarna',       category: 'Zahlung',    name: 'Klarna',          desc: 'Klarna-Zahlungen, Teilrückerstattungen und Disputes.',                      status: 'soon',      logo: 'https://upload.wikimedia.org/wikipedia/commons/4/40/Klarna_Payment_Badge.svg' },
+  { id: 'mollie',       category: 'Zahlung',    name: 'Mollie',          desc: 'Mollie-Zahlungen und Refunds im Support-Flow.',                             status: 'soon',      logo: '/logos/mollie.png' },
+  { id: 'airwallex',    category: 'Zahlung',    name: 'Airwallex',       desc: 'Multi-Währung Zahlungen und FX für internationale Shops.',                  status: 'soon',      logo: '/logos/airwallex.png' },
+  { id: 'adyen',        category: 'Zahlung',    name: 'Adyen',           desc: 'Enterprise-Zahlungsplattform mit Disputes und Tokens.',                     status: 'soon',      logo: '/logos/adyen.webp' },
+  { id: 'shopify-pay',  category: 'Zahlung',    name: 'Shopify Payments',desc: 'Native Shopify-Zahlungen, Chargebacks und Refunds.',                        status: 'soon',      logo: '/logos/shopify.png' },
+
+  // ── Kommunikation ────────────────────────────────────────────────────────
+  { id: 'whatsapp',     category: 'Kommunikation', name: 'WhatsApp Business', desc: 'Kundennachrichten über die WhatsApp Business API bearbeiten.',         status: 'soon',      logo: 'https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg' },
+
+  // ── Kommentare (Social) ──────────────────────────────────────────────────
+  { id: 'instagram',    category: 'Kommentare', name: 'Instagram',       desc: 'Kommentare und Direktnachrichten auf Instagram verwalten.',                 status: 'soon',      logo: 'https://upload.wikimedia.org/wikipedia/commons/e/e7/Instagram_logo_2016.svg' },
+  { id: 'tiktok',       category: 'Kommentare', name: 'TikTok',          desc: 'Kommentare und Nachrichten auf TikTok verwalten.',                          status: 'soon',      logo: '/logos/tiktok.png' },
+  { id: 'facebook',     category: 'Kommentare', name: 'Facebook',        desc: 'Kommentare und Messenger-Nachrichten auf Facebook verwalten.',              status: 'soon',      logo: 'https://upload.wikimedia.org/wikipedia/commons/5/51/Facebook_f_logo_%282019%29.svg' },
+
+  // ── Versand & Tracking ───────────────────────────────────────────────────
+  { id: 'dhl',          category: 'Versand',    name: 'DHL',             desc: 'Automatischer Tracking-Status und Retourenlabels.',                         status: 'soon',      logo: '/logos/dhl.png' },
+  { id: 'dpd',          category: 'Versand',    name: 'DPD',             desc: 'DPD-Sendungsverfolgung und Zustelldaten.',                                  status: 'soon',      logo: '/logos/dpd.png' },
+  { id: 'hermes',       category: 'Versand',    name: 'Hermes',          desc: 'Hermes-Paketdienst: Tracking und Zustellstatus.',                           status: 'soon',      logo: '/logos/hermes.png' },
 ];
 
-const CATEGORIES = ['Alle', 'E-Mail', 'E-Commerce', 'Zahlung', 'Kommunikation', 'Analytics', 'Versand'];
+const CATEGORIES = ['Alle', 'E-Mail', 'E-Commerce', 'Zahlung', 'Kommunikation', 'Kommentare', 'Versand'];
 
-const FEATURED = ['shopify', 'gmail'];
+const FEATURED = ['shopify', 'gmail', 'whatsapp', 'paypal'];
 
-const POPULARITY_ORDER = ['shopify', 'gmail', 'slack', 'stripe', 'paypal', 'klarna', 'dhl', 'outlook', 'woocommerce', 'ga4', 'whatsapp', 'teams', 'smtp', 'imap', 'shopware', 'mollie', 'dpd', 'hermes'];
+const POPULARITY_ORDER = [
+  'shopify', 'gmail', 'outlook', 'whatsapp', 'paypal', 'klarna', 'stripe',
+  'imap', 'woocommerce', 'instagram', 'messenger', 'airwallex', 'adyen',
+  'mollie', 'amazon-pay', 'shopify-pay', 'dhl', 'dpd', 'sendcloud',
+  'slack', 'teams', 'trustpilot', 'trustedshops', 'ga4', 'klaviyo',
+  'livechat', 'discord', 'telegram', 'tiktok', 'shopware', 'hermes',
+  'gls', 'ups', 'fedex', 'google-biz', 'meta-pixel',
+];
 
 // ── Logo Component ────────────────────────────────────────────────────────────
 
@@ -186,6 +203,7 @@ function FeaturedCard({ integration, onClick }) {
 // ── Floating Logo ─────────────────────────────────────────────────────────
 
 function FloatingLogo({ src, boxSize, top, left, right }) {
+  const [broken, setBroken] = useState(false);
   const iconSize = Math.round(boxSize * 0.55);
   const pos = { position: 'absolute', top: `${top}%`, zIndex: 0, pointerEvents: 'none' };
   if (left !== undefined) pos.left = left;
@@ -199,7 +217,16 @@ function FloatingLogo({ src, boxSize, top, left, right }) {
       boxShadow: '0 2px 12px rgba(0,0,0,0.07), 0 0 0 1px rgba(0,0,0,0.04)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
     }}>
-      <img src={src} alt="" width={iconSize} height={iconSize} style={{ objectFit: 'contain' }} />
+      {broken ? (
+        <div style={{
+          width: iconSize, height: iconSize, borderRadius: Math.round(iconSize * 0.2),
+          background: '#F1F5F9', color: '#94A3B8',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: Math.round(iconSize * 0.35), fontWeight: 600,
+        }}>?</div>
+      ) : (
+        <img src={src} alt="" width={iconSize} height={iconSize} style={{ objectFit: 'contain' }} onError={() => setBroken(true)} />
+      )}
     </div>
   );
 }
@@ -221,10 +248,15 @@ export default function Integrations() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [sortOrder, setSortOrder] = useState('az');
 
-  const featured = FEATURED.map(id => INTEGRATIONS.find(i => i.id === id)).filter(Boolean);
+  const shopifyConnected = (() => { try { return localStorage.getItem('shopify_connected') === 'true'; } catch { return false; } })();
+  const integrationsWithStatus = useMemo(() => INTEGRATIONS.map(i =>
+    i.id === 'shopify' ? { ...i, status: shopifyConnected ? 'connected' : 'available' } : i
+  ), [shopifyConnected]);
+
+  const featured = FEATURED.map(id => integrationsWithStatus.find(i => i.id === id)).filter(Boolean);
 
   const filtered = useMemo(() => {
-    let list = INTEGRATIONS;
+    let list = integrationsWithStatus;
     if (search.trim()) {
       const q = search.toLowerCase();
       list = list.filter(i => i.name.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q));
@@ -255,7 +287,7 @@ export default function Integrations() {
       });
     }
     return list;
-  }, [search, activeCategory, statusFilter, sortOrder]);
+  }, [search, activeCategory, statusFilter, sortOrder, integrationsWithStatus]);
 
   const groupedCategories = useMemo(() => {
     if (activeCategory !== 'Alle') {
@@ -267,29 +299,34 @@ export default function Integrations() {
     })).filter(g => g.items.length > 0);
   }, [filtered, activeCategory]);
 
+  const [setupModal, setSetupModal] = useState(null); // 'shopify' | 'gmail' | 'imap'
+
   const handleCardClick = (integration) => {
     if (integration.status === 'soon') return;
-    if (integration.id === 'gmail') navigate('/Integrations');
-    else if (integration.id === 'imap' || integration.id === 'smtp') navigate(createPageUrl('IMAPSetup'));
+    if (integration.id === 'shopify') setSetupModal('shopify');
+    else if (integration.id === 'gmail') setSetupModal('gmail');
+    else if (integration.id === 'imap') setSetupModal('imap');
     else if (integration.id === 'outlook') navigate(createPageUrl('OutlookSetup'));
   };
 
   return (
-    <div style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif', maxWidth: 1200, margin: '0 auto', padding: '32px 40px', background: '#FFFFFF', minHeight: '100vh' }}>
+    <div style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif', width: '100%', padding: '32px 40px', background: '#FFFFFF', minHeight: '100vh' }}>
 
       {/* ── Hero ── */}
       <div style={{ textAlign: 'center', marginBottom: 40, position: 'relative', overflow: 'visible', paddingTop: 56, paddingBottom: 64 }}>
-        {/* Floating logos — GitBook style: varied sizes, scattered */}
+        {/* Floating logos — Mix aus Kern-Integrationen */}
         {/* LEFT SIDE */}
-        <FloatingLogo src="https://cdn.worldvectorlogo.com/logos/shopify.svg" boxSize={80} top={-6} left="8%" />
-        <FloatingLogo src="https://upload.wikimedia.org/wikipedia/commons/7/7e/Gmail_icon_%282020%29.svg" boxSize={52} top={30} left="1%" />
-        <FloatingLogo src="https://upload.wikimedia.org/wikipedia/commons/d/d5/Slack_icon_2019.svg" boxSize={64} top={52} left="12%" />
-        <FloatingLogo src="https://upload.wikimedia.org/wikipedia/commons/4/40/Klarna_Payment_Badge.svg" boxSize={56} top={76} left="4%" />
+        <FloatingLogo src="/logos/shopify.png" boxSize={80} top={-6} left="8%" />
+        <FloatingLogo src="https://upload.wikimedia.org/wikipedia/commons/7/7e/Gmail_icon_%282020%29.svg" boxSize={52} top={26} left="1%" />
+        <FloatingLogo src="/logos/outlook.jpeg" boxSize={58} top={54} left="12%" />
+        <FloatingLogo src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" boxSize={54} top={80} left="3%" />
+        <FloatingLogo src="/logos/mollie.png" boxSize={48} top={108} left="10%" />
         {/* RIGHT SIDE — mirrored */}
-        <FloatingLogo src="https://cdn.worldvectorlogo.com/logos/shopify.svg" boxSize={80} top={-6} right="8%" />
-        <FloatingLogo src="https://upload.wikimedia.org/wikipedia/commons/7/7e/Gmail_icon_%282020%29.svg" boxSize={52} top={30} right="1%" />
-        <FloatingLogo src="https://upload.wikimedia.org/wikipedia/commons/d/d5/Slack_icon_2019.svg" boxSize={64} top={52} right="12%" />
-        <FloatingLogo src="https://upload.wikimedia.org/wikipedia/commons/4/40/Klarna_Payment_Badge.svg" boxSize={56} top={76} right="4%" />
+        <FloatingLogo src="/logos/paypal.png" boxSize={56} top={-4} right="8%" />
+        <FloatingLogo src="/logos/tiktok.png" boxSize={60} top={26} right="1%" />
+        <FloatingLogo src="https://upload.wikimedia.org/wikipedia/commons/e/e7/Instagram_logo_2016.svg" boxSize={54} top={54} right="12%" />
+        <FloatingLogo src="/logos/dhl.png" boxSize={58} top={80} right="3%" />
+        <FloatingLogo src="/logos/adyen.webp" boxSize={48} top={108} right="10%" />
 
         <h1 style={{ fontSize: 28, fontWeight: 700, color: '#0A2540', margin: 0, position: 'relative', zIndex: 1 }}>Integrationen</h1>
         <p style={{ fontSize: 14, color: '#697386', marginTop: 8, marginBottom: 20, position: 'relative', zIndex: 1 }}>
@@ -394,6 +431,40 @@ export default function Integrations() {
             </div>
           ))}
         </div>
+      </div>
+
+      {setupModal === 'shopify' && (
+        <ShopifyConnectModal
+          onClose={() => setSetupModal(null)}
+          onConnected={() => { try { localStorage.setItem('shopify_connected', 'true'); } catch {} setSetupModal(null); }}
+        />
+      )}
+      {setupModal === 'gmail' && (
+        <SimpleSetupModal title="Gmail verbinden" onClose={() => setSetupModal(null)}>
+          <GmailOAuthConnect onConnected={() => setSetupModal(null)} />
+        </SimpleSetupModal>
+      )}
+      {setupModal === 'imap' && (
+        <SimpleSetupModal title="IMAP / SMTP verbinden" onClose={() => setSetupModal(null)}>
+          <IMAPSMTPForm onConnected={() => setSetupModal(null)} />
+        </SimpleSetupModal>
+      )}
+    </div>
+  );
+}
+
+function SimpleSetupModal({ title, children, onClose }) {
+  return (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(15,23,42,0.4)' }} />
+      <div style={{ position: 'relative', width: 'min(560px, 92vw)', maxHeight: '88vh', overflow: 'auto', background: '#FFF', borderRadius: 14, boxShadow: '0 20px 60px rgba(0,0,0,0.18)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 22px', borderBottom: '1px solid #F1F5F9' }}>
+          <span style={{ fontSize: 16, fontWeight: 600, color: '#0F172A' }}>{title}</span>
+          <button onClick={onClose} style={{ width: 28, height: 28, border: 'none', background: 'transparent', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <X size={16} color="#64748B" />
+          </button>
+        </div>
+        <div style={{ padding: 22 }}>{children}</div>
       </div>
     </div>
   );

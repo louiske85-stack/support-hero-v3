@@ -63,38 +63,31 @@ export default function OnboardingTour() {
   const location = useLocation();
   const [isReady, setIsReady] = useState(false);
   const inIframe = typeof window !== 'undefined' && window.self !== window.top;
-  if (inIframe) return null;
 
   const currentStepIndex = progress?.current_step || 0;
   const currentStep = tourSteps[currentStepIndex];
-
   useEffect(() => {
-    if (!shouldShowOnboarding || !currentStep) {
+    if (inIframe || !shouldShowOnboarding || !currentStep) {
       setIsReady(false);
       return;
     }
 
-    // Check if we're on the right page
     const currentPageMatch = location.pathname.includes(currentStep.page);
     
     if (!currentPageMatch) {
-      // DON'T auto-navigate - just wait until user is on the right page
-      // This prevents blocking navigation in published apps
       setIsReady(false);
     } else {
-      // Wait a bit for the page to render
       const timer = setTimeout(() => {
         const element = document.getElementById(currentStep.targetId);
         if (element) {
           setIsReady(true);
-          // Scroll element into view
           element.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
       }, 300);
       
       return () => clearTimeout(timer);
     }
-  }, [currentStep, location.pathname, shouldShowOnboarding]);
+  }, [currentStep, location.pathname, shouldShowOnboarding, inIframe]);
 
   const handleNext = async () => {
     if (currentStepIndex < tourSteps.length - 1) {
@@ -119,7 +112,7 @@ export default function OnboardingTour() {
     navigate(createPageUrl('Inbox'));
   };
 
-  if (!shouldShowOnboarding || !currentStep || !isReady) {
+  if (inIframe || !shouldShowOnboarding || !currentStep || !isReady) {
     return null;
   }
 

@@ -1,20 +1,13 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
+  Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { toast } from "sonner";
 
 export default function SettingsPageShell({ title, subtitle, actionsRight, onSave, children }) {
   const handleSave = () => {
     if (onSave) onSave();
-    // eslint-disable-next-line no-console
-    console.log("SAVE_CLICK (Demo)");
     toast.success("Gespeichert (Demo)");
   };
 
@@ -24,21 +17,11 @@ export default function SettingsPageShell({ title, subtitle, actionsRight, onSav
         <div className="space-y-2">
           <Breadcrumb>
             <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink asChild>
-                  <a href="#">Retouren</a>
-                </BreadcrumbLink>
-              </BreadcrumbItem>
+              <BreadcrumbItem><BreadcrumbLink asChild><a href="#">Retouren</a></BreadcrumbLink></BreadcrumbItem>
               <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink asChild>
-                  <a href="#">Einstellungen</a>
-                </BreadcrumbLink>
-              </BreadcrumbItem>
+              <BreadcrumbItem><BreadcrumbLink asChild><a href="#">Einstellungen</a></BreadcrumbLink></BreadcrumbItem>
               <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbPage>{title}</BreadcrumbPage>
-              </BreadcrumbItem>
+              <BreadcrumbItem><BreadcrumbPage>{title}</BreadcrumbPage></BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
           <div>
@@ -51,7 +34,6 @@ export default function SettingsPageShell({ title, subtitle, actionsRight, onSav
           <Button onClick={handleSave}>Speichern</Button>
         </div>
       </div>
-
       <div>{children}</div>
     </div>
   );
