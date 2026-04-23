@@ -20,6 +20,11 @@ dist-ssr
 .playwright-cli/
 pwscript.js
 pw-config.json
+.pw-config.json
+
+# Claude Code local settings (contain user-specific tokens)
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
 
 # Local screenshots in project root
 /Screenshot*.png

@@ -553,8 +553,8 @@ const ANALYTICS_TABS = [
 function AnalyticsTabs({ value, onChange }) {
   return (
     <div style={{
-      display: 'inline-flex', alignItems: 'center', gap: 4,
-      padding: 4,
+      display: 'inline-flex', alignItems: 'center', gap: 2,
+      padding: 3,
       background: C.surface,
       border: `1px solid ${C.line}`,
       borderRadius: 10,
@@ -567,7 +567,7 @@ function AnalyticsTabs({ value, onChange }) {
             onClick={() => onChange(t.id)}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 6,
-              height: 32, padding: '0 14px',
+              height: 30, padding: '0 10px',
               fontSize: 13, fontWeight: active ? 600 : 500,
               color: active ? C.text : C.textMuted,
               background: active ? '#F1F5F9' : 'transparent',

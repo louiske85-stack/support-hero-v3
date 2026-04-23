@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Search, UserPlus } from 'lucide-react';
 
 const DEMO_CUSTOMERS = [
@@ -10,6 +10,12 @@ const DEMO_CUSTOMERS = [
 
 export default function MoveCustomerDialog({ currentCustomerName, onClose, onMove }) {
   const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
   const [results] = useState(DEMO_CUSTOMERS);
   const filtered = query.trim()
     ? results.filter(r =>
@@ -23,8 +29,8 @@ export default function MoveCustomerDialog({ currentCustomerName, onClose, onMov
       <div role="dialog" style={{
         position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%,-50%)',
         width: 'min(480px, 92vw)', background: '#FFF',
-        border: '1px solid #E2E8F0', borderRadius: 14,
-        boxShadow: '0 20px 40px rgba(15,23,42,0.18)',
+        border: '1px solid #E2E8F0', borderRadius: 12,
+        boxShadow: '0 1px 2px rgba(15,23,42,0.04), 0 12px 32px rgba(15,23,42,0.12)',
         zIndex: 81, overflow: 'hidden',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px', borderBottom: '1px solid #F1F5F9' }}>

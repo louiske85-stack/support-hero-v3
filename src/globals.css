@@ -6,7 +6,7 @@ css
 @tailwind utilities;
 
 @layer base {
-  * {
+  html, body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -123,4 +123,84 @@ css
     75% { transform: translate(30px, 10px) scale(1.02); }
   }
   .animate-blob { animation: blob 15s ease-in-out infinite; }
+
+  /* ═════════════════════════════════════════════════════════════════
+     Support-Hero Animation-System · Standard-Keyframes
+     Einsatz dokumentiert in CLAUDE.md unter "Animation-System"
+     ═════════════════════════════════════════════════════════════════ */
+
+  /* Live-Pulse — für aktive Zustände (grüner Dot, "läuft gerade") */
+  @keyframes sh-flow-pulse {
+    0%, 100% { box-shadow: 0 0 6px rgba(16,185,129,0.7), 0 0 12px rgba(16,185,129,0.35); }
+    50%      { box-shadow: 0 0 10px rgba(16,185,129,0.9), 0 0 18px rgba(16,185,129,0.5); }
+  }
+  .sh-pulse-live { animation: sh-flow-pulse 1.8s ease-in-out infinite; }
+
+  /* Pulse-Ring — für Drop-Targets, wichtige Attention-States */
+  @keyframes sh-pulse-ring {
+    0%   { box-shadow: 0 0 0 0   rgba(100,92,255,0.35); }
+    80%  { box-shadow: 0 0 0 10px rgba(100,92,255,0); }
+    100% { box-shadow: 0 0 0 0   rgba(100,92,255,0); }
+  }
+  .sh-pulse-ring { animation: sh-pulse-ring 1.6s ease-out infinite; }
+
+  /* Slide-in from right — Panels, Drawer, Toasts */
+  @keyframes sh-slide-in-right {
+    from { opacity: 0; transform: translateX(12px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  .sh-slide-in-right { animation: sh-slide-in-right 180ms ease-out; }
+
+  /* Slide-in from bottom — Snackbars, Mobile-Sheets */
+  @keyframes sh-slide-in-bottom {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .sh-slide-in-bottom { animation: sh-slide-in-bottom 200ms cubic-bezier(.2,.8,.2,1); }
+
+  /* Modal rise — für Dialog/Modal-Entrances */
+  @keyframes sh-modal-rise {
+    from { opacity: 0; transform: translate(-50%, -48%) scale(0.98); }
+    to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
+  .sh-modal-rise { animation: sh-modal-rise 180ms cubic-bezier(.2,.8,.2,1); }
+
+  /* Fade — Overlays, Backdrops */
+  @keyframes sh-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  .sh-fade-in { animation: sh-fade-in 150ms ease; }
+
+  /* Spin — Loading-Indicators (immer in Kombination mit Icon) */
+  @keyframes sh-spin {
+    to { transform: rotate(360deg); }
+  }
+  .sh-spin { animation: sh-spin 0.9s linear infinite; }
+
+  /* ═════════════════════════════════════════════════════════════════
+     Transition-Utility-Klassen (optional, style-inline bleibt erlaubt)
+     ═════════════════════════════════════════════════════════════════ */
+
+  /* Card-Lift: Lift-on-Hover für Cards, Rows, Template-Kacheln */
+  .sh-lift {
+    transition: transform 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease;
+  }
+  .sh-lift:hover { transform: translateY(-2px); }
+
+  /* Snap: schnelle Feedback-Transitions für Buttons, Chips */
+  .sh-snap { transition: all 120ms ease; }
+
+  /* Smooth: Standard-Transitions für alltägliche Hover */
+  .sh-smooth { transition: all 150ms ease; }
+
+  /* Reveal: Signature-Easing für wichtige Interaktionen */
+  .sh-reveal {
+    transition: opacity 180ms ease, transform 200ms cubic-bezier(.2,.8,.2,1);
+  }
+
+  /* Bounce: playful Overshoot — sparsam einsetzen */
+  .sh-bounce {
+    transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
   }

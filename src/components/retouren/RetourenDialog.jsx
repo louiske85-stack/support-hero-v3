@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -30,7 +30,7 @@ export default function RetourenDialog({ retoure, open, onOpenChange, workspaceI
 
   const updateMutation = useMutation({
     mutationFn: async (data) => {
-      return await base44.entities.ReturnsSheet.update(retoure.id, data);
+      return await api.entities.ReturnsSheet.update(retoure.id, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['retouren', workspaceId]);

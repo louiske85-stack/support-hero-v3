@@ -1,200 +1,522 @@
 import React, { useMemo, useState } from 'react';
-import { Search, Plus } from 'lucide-react';
-import FunctionCard from './FunctionCard';
+import { ShoppingBag, Truck, Cpu, ChevronDown } from 'lucide-react';
+import { BRAND_LOGOS } from './BrandLogos';
 
-// ── Funktions-Katalog ─────────────────────────────────────────────────────────
-// risk: 'read' | 'low' | 'medium' | 'high'
-const FUNCTIONS = [
-  // ─── Informationsbeschaffung ─────────────
-  { id: 'customer_data', group: 'info', source: 'Shopify', risk: 'read',
-    name: 'Kundendaten abrufen',
-    description: 'Ruft alle Kunden-, Bestell- und Kontaktinformationen in einem Schritt ab.',
-    trigger: 'Jede Anfrage in der Kundendetails oder eine konkrete Bestellung relevant sind.' },
-  { id: 'dhl_tracking', group: 'info', source: 'DHL', risk: 'read',
-    name: 'DHL Sendungsverfolgung',
-    description: 'Aktueller Tracking-Status einer DHL-Sendung.',
-    trigger: 'Fragen zum Lieferstatus, Carrier = DHL.' },
-  { id: 'hermes_tracking', group: 'info', source: 'Hermes', risk: 'read',
-    name: 'Hermes Sendungsverfolgung',
-    description: 'Aktueller Tracking-Status einer Hermes-Sendung.',
-    trigger: 'Fragen zum Lieferstatus, Carrier = Hermes.' },
-  { id: 'dpd_tracking', group: 'info', source: 'DPD', risk: 'read',
-    name: 'DPD Sendungsverfolgung',
-    description: 'Aktueller Tracking-Status einer DPD-Sendung.',
-    trigger: 'Fragen zum Lieferstatus, Carrier = DPD.' },
-  { id: 'universal_tracking', group: 'info', source: '17Track', risk: 'read',
-    name: 'Universelle Sendungsverfolgung',
-    description: 'Trackt weltweit über 2.500 Carrier mit automatischer Erkennung — inkl. Yunexpress, China Post, SF Express, EMS, 4PX, Aliexpress Standard, La Poste, UPS, FedEx und USPS.',
-    trigger: 'Lieferanfragen mit unklarem Carrier oder internationalem Versand.' },
+/* ─────────────────────────────────────────────────────────────
+   Fähigkeiten — Liste aller Kompetenzen des AI-Agents.
+   Layout: eingeklappte Zeilenliste, pro Gruppe ein SettingsIsland.
+   Jede Zeile zeigt Name + Risiko + 3-Stufen-Regler; Details auf Klick.
+   ───────────────────────────────────────────────────────────── */
 
-  // ─── Aktionen — niedriges Risiko ─────────────
-  { id: 'add_note', group: 'action', source: 'Shopify', risk: 'low',
+// impact: 0 = reines Lesen, 1 = niedrig, 2 = mittel, 3 = hoch
+const TOOLS = [
+  // ─── Shop-System ────────────────────────────────────────────
+  { id: 'customer_profile',    source: 'Shopify',  impact: 0, defaultMode: 'on',
+    name: 'Kundenprofil abrufen',
+    scope: 'Stammdaten · Historie · Kontaktkanäle',
+    desc: 'Der Agent zieht den kompletten Kundensteckbrief, damit er Anliegen im Kontext bisheriger Käufe beantwortet.',
+    usage: 'Sobald der Agent weiß, um welchen Kunden es geht.' },
+
+  { id: 'order_note',          source: 'Shopify',  impact: 1, defaultMode: 'on',
     name: 'Bestellnotiz hinzufügen',
-    description: 'Interne Notiz zu einer Bestellung (nur Team-sichtbar).',
-    trigger: 'Wenn der Agent internen Kontext festhalten soll.' },
-  { id: 'tag_order', group: 'action', source: 'Shopify', risk: 'low',
-    name: 'Bestellung taggen',
-    description: 'Fügt Tags hinzu (z. B. "beschwerde", "vip", "retoure-offen").',
-    trigger: 'Zur internen Kategorisierung durch den Agent.' },
-  { id: 'generate_discount', group: 'action', source: 'Shopify', risk: 'low', exclusive: true,
-    name: 'Rabattcode ausstellen',
-    description: 'Erstellt einen personalisierten, einmalig einlösbaren Rabattcode — Höhe richtet sich nach SOP und Kundenwert (CLTV).',
-    trigger: 'Bei Beschwerden zur Kundenrückgewinnung oder als Goodwill.' },
+    scope: 'Team-interne Notiz — für Kunden unsichtbar',
+    desc: 'Hängt eine kurze Gedächtnisstütze an einen Auftrag. Nur dein Team sieht sie, der Kunde bekommt davon nichts mit.',
+    usage: 'Wenn Kontext für die Weiterbearbeitung festgehalten werden soll.' },
 
-  // ─── Aktionen — mittleres Risiko ─────────────
-  { id: 'edit_address', group: 'action', source: 'Shopify', risk: 'medium',
+  { id: 'order_tags',          source: 'Shopify',  impact: 1, defaultMode: 'on',
+    name: 'Bestellung taggen',
+    scope: 'Tags im Shop-Backend',
+    desc: 'Versieht Aufträge mit Schlagworten wie „Beschwerde", „Priorität hoch" oder „Retoure offen", damit dein Team filtern und priorisieren kann.',
+    usage: 'Zur internen Kategorisierung nach erkanntem Muster.' },
+
+  { id: 'issue_voucher',       source: 'Shopify',  impact: 1, defaultMode: 'ask',
+    name: 'Rabattcode erstellen',
+    scope: 'Einmalig einlösbarer Rabattcode',
+    desc: 'Erstellt einen personalisierten Code als Wiedergutmachung. Höhe richtet sich nach deiner Goodwill-Richtlinie und dem Kundenwert.',
+    usage: 'Zur Kundenrückgewinnung nach Beschwerden oder Verzögerungen.' },
+
+  { id: 'edit_billing_address', source: 'Shopify', impact: 2, defaultMode: 'ask',
     name: 'Kundenadresse bearbeiten',
-    description: 'Aktualisiert die gespeicherte Adresse eines Kunden.',
-    trigger: 'Wenn Kunde Adressänderung wünscht (außerhalb einer Bestellung).' },
-  { id: 'change_shipping', group: 'action', source: 'Shopify', risk: 'medium',
-    name: 'Lieferadresse ändern',
-    description: 'Ändert die Lieferadresse einer noch nicht versendeten Bestellung.',
-    trigger: 'Vor Versand — Kunde will andere Adresse.' },
-  { id: 'marketing_consent', group: 'action', source: 'Shopify', risk: 'medium',
+    scope: 'Am Kundenkonto hinterlegte Hauptadresse',
+    desc: 'Ändert die Hauptadresse im Kundenprofil. Wirkt auf zukünftige Bestellungen — nicht rückwirkend auf bereits versandte.',
+    usage: 'Wenn der Kunde dauerhaft umzieht.' },
+
+  { id: 'redirect_shipping',   source: 'Shopify',  impact: 2, defaultMode: 'ask',
+    name: 'Lieferadresse der Bestellung ändern',
+    scope: 'Lieferadresse einer offenen Bestellung',
+    desc: 'Verschiebt das Ziel eines noch nicht versendeten Auftrags. Nach Übergabe an den Carrier nicht mehr möglich.',
+    usage: 'Vor Versand, wenn der Kunde spontan eine andere Adresse braucht.' },
+
+  { id: 'newsletter_status',   source: 'Shopify',  impact: 2, defaultMode: 'ask',
     name: 'Marketing-Einwilligung ändern',
-    description: 'Newsletter-/Marketing-Einwilligung eines Kunden aktualisieren.',
-    trigger: 'Kunde fordert Opt-in oder Opt-out.' },
-// ─── Aktionen — hohes Risiko ─────────────
-  { id: 'cancel_order', group: 'action', source: 'Shopify', risk: 'high', requiresConfirmation: true,
+    scope: 'Newsletter- und Marketing-Status',
+    desc: 'Trägt den Kunden in den Newsletter ein oder meldet ihn ab. DSGVO-konform protokolliert.',
+    usage: 'Bei ausdrücklicher An- oder Abmeldung durch den Kunden.' },
+
+  { id: 'cancel_order',        source: 'Shopify',  impact: 3, defaultMode: 'ask',
     name: 'Bestellung stornieren',
-    description: 'Storniert eine Bestellung vollständig. Nicht rückgängig machbar.',
-    trigger: 'Expliziter Stornierungswunsch vor Versand.' },
-  { id: 'refund_order', group: 'action', source: 'Shopify', risk: 'high', requiresConfirmation: true,
+    scope: 'Vollständige Stornierung inkl. Bestandsfreigabe',
+    desc: 'Storniert die Bestellung und gibt reservierten Lagerbestand wieder frei. Bereits versandte Pakete können nicht mehr zurückgerufen werden.',
+    usage: 'Bei explizitem Stornowunsch vor Versand.' },
+
+  { id: 'issue_refund',        source: 'Shopify',  impact: 3, defaultMode: 'ask',
     name: 'Bestellung erstatten',
-    description: 'Rückerstattung (ganz oder teilweise) für eine Bestellung.',
-    trigger: 'Bei Beschwerden, fehlenden Artikeln oder stornierten Aufträgen.' },
-  { id: 'create_return', group: 'action', source: 'Shopify', risk: 'high', requiresConfirmation: true,
+    scope: 'Voll- oder Teilerstattung',
+    desc: 'Stößt die Rückzahlung auf das ursprüngliche Zahlungsmittel an. Sobald der Zahlungsdienstleister gebucht hat, nicht mehr zurückholbar.',
+    usage: 'Bei berechtigten Beschwerden oder stornierten Lieferungen.' },
+
+  { id: 'start_return',        source: 'Shopify',  impact: 3, defaultMode: 'ask',
     name: 'Retoure erstellen',
-    description: 'Rücksendeauftrag inkl. Retourenlabel — wird direkt per E-Mail an den Kunden geschickt.',
-    trigger: 'Kunde möchte Artikel zurückschicken.' },
-  { id: 'replacement_order', group: 'action', source: 'Shopify', risk: 'high', requiresConfirmation: true, exclusive: true,
+    scope: 'Retourenauftrag inkl. Versandlabel',
+    desc: 'Öffnet einen Rücksendevorgang, generiert das Retourenlabel und schickt beides automatisch per E-Mail an den Kunden.',
+    usage: 'Wenn der Kunde Ware zurücksenden möchte.' },
+
+  { id: 'express_reshipment',  source: 'Shopify',  impact: 3, defaultMode: 'ask',
     name: 'Ersatzbestellung erstellen',
-    description: 'Kombinierte Aktion: Erstattung der Originalbestellung + neue identische Bestellung mit kostenlosem Express-Versand — in einem Schritt.',
-    trigger: 'Bei beschädigten Lieferungen, fehlenden Artikeln oder dringenden Ersatzwünschen.' },
-  { id: 'photo_analysis', group: 'action', source: 'Bildanalyse', risk: 'high', requiresConfirmation: true,
-    name: 'Fotos erkennen und ausführen',
-    description: 'Analysiert vom Kunden hochgeladene Bilder (Schäden, falsche Artikel, Lieferbelege) und leitet daraus die passende Aktion ab — z. B. Erstattung, Ersatzlieferung oder Retoure.',
-    trigger: 'Bei Reklamationen mit Bildanhang, Schadensfotos oder wenn visuelle Prüfung nötig ist.' },
+    scope: 'Rückzahlung + neue Bestellung in einem Zug',
+    desc: 'Kombiniert die Erstattung der ursprünglichen Lieferung mit einer priorisierten Ersatzbestellung. Alles in einem Arbeitsschritt.',
+    usage: 'Bei beschädigten Paketen, fehlenden Artikeln oder dringenden Ersatzwünschen.' },
+
+  // ─── Versand & Tracking ─────────────────────────────────────
+  { id: 'track_dhl',    source: 'DHL',     impact: 0, defaultMode: 'on',
+    name: 'Paket-Tracking · DHL',
+    scope: 'Aktueller Sendungsstatus',
+    desc: 'Liefert Zustelldatum, letzte Station und etwaige Hinweise auf Zustellhindernisse für deutsche DHL-Pakete.',
+    usage: 'Bei „Wo ist mein Paket?", wenn DHL der Versender ist.' },
+
+  { id: 'track_hermes', source: 'Hermes',  impact: 0, defaultMode: 'on',
+    name: 'Paket-Tracking · Hermes',
+    scope: 'Aktueller Sendungsstatus',
+    desc: 'Zeigt den Zustellfortschritt inklusive PaketShop-Abholhinweisen und fehlgeschlagenen Zustellversuchen.',
+    usage: 'Bei Lieferanfragen mit Hermes als Versender.' },
+
+  { id: 'track_dpd',    source: 'DPD',     impact: 0, defaultMode: 'on',
+    name: 'Paket-Tracking · DPD',
+    scope: 'Aktueller Sendungsstatus',
+    desc: 'Zieht den Sendungsverlauf mit exakten Zeitstempeln und der prognostizierten Zustell-Stunde.',
+    usage: 'Bei Lieferanfragen mit DPD als Versender.' },
+
+  { id: 'track_global', source: '17Track', impact: 0, defaultMode: 'on',
+    name: 'Globaler Paket-Tracker',
+    scope: '2500+ Carrier weltweit',
+    desc: 'Erkennt den Versanddienstleister automatisch anhand der Tracking-Nummer — auch für internationale Sendungen, chinesische Großhändler und seltene Carrier.',
+    usage: 'Bei unklarem Carrier oder Sendungen außerhalb DHL/Hermes/DPD.' },
+
+  // ─── Interne Verarbeitung ───────────────────────────────────
+  { id: 'visual_check', source: 'Bildanalyse', impact: 2, defaultMode: 'ask',
+    name: 'Bildanalyse',
+    scope: 'KI-Analyse von Kundenfotos',
+    desc: 'Untersucht Kundenbilder (Transportschaden, falscher Artikel, Lieferbeleg) und schlägt dem Agent den passenden nächsten Schritt vor.',
+    usage: 'Bei Reklamationen mit Bildanhang oder wenn eine Sichtprüfung nötig ist.' },
+
+  { id: 'priority_classification', source: 'Priorisierung', impact: 1, defaultMode: 'ask',
+    name: 'Prioritäts-Einstufung',
+    scope: 'Dringlichkeit pro Anfrage',
+    desc: 'Stuft jede eingehende Anfrage automatisch ein — von „Notfall" (z. B. Gesundheitsbeschwerde, Rechtsdrohung) über „Hoch" und „Normal" bis „Niedrig". Die Einstufung fließt direkt in deine SLA-Zeiten und die Sortierung im Posteingang ein.',
+    usage: 'Bei jedem neu eingehenden Ticket, bevor es im Posteingang landet.' },
+
+  { id: 'category_routing', source: 'Kategorisierung', impact: 1, defaultMode: 'ask',
+    name: 'Kategorie-Erkennung',
+    scope: 'Thema & automatisches Routing',
+    desc: 'Erkennt das Anliegen des Kunden (Versand, Retoure, Produktfrage, Zahlung, Reklamation) und setzt passende Tags. Ermöglicht gezieltes Weiterleiten an Fach-Teams und saubere Reporting-Kategorien.',
+    usage: 'Bei jedem neuen Ticket — auch bei mehrsprachigen Anfragen.' },
+
+  { id: 'duplicate_detection', source: 'Duplikat-Prüfung', impact: 2, defaultMode: 'ask',
+    name: 'Duplikat-Erkennung',
+    scope: 'Zusammenführung doppelter Tickets',
+    desc: 'Bemerkt, wenn derselbe Kunde parallel mehrere Tickets zum selben Anliegen eröffnet (z. B. per E-Mail und zusätzlich im Live-Chat) und führt die Vorgänge zusammen, damit dein Team nicht doppelt antwortet.',
+    usage: 'Wenn ein neuer Kontakt auf einen bereits offenen Vorgang desselben Kunden trifft.' },
 ];
 
-const GROUPS = {
-  info:   { title: 'Informationsbeschaffung', desc: 'Daten abrufen und recherchieren — verändert nichts.' },
-  action: { title: 'Aktionen',                desc: 'Bearbeiten, erstatten, stornieren — verändert Daten.' },
+const GROUPS = [
+  { key: 'shop',      icon: ShoppingBag, title: 'Shop-System',
+    subtitle: 'Fähigkeiten, die direkt an deinem Shopify-Shop ausgeführt werden.',
+    sources: ['Shopify'] },
+  { key: 'logistics', icon: Truck, title: 'Versand & Tracking',
+    subtitle: 'Liefer-Status bei den angebundenen Carriern.',
+    sources: ['DHL', 'Hermes', 'DPD', '17Track'] },
+  { key: 'internal',  icon: Cpu, title: 'Interne Verarbeitung',
+    subtitle: 'Fähigkeiten, die innerhalb von Support Hero laufen — ohne externe API.',
+    sources: ['Bildanalyse', 'Priorisierung', 'Kategorisierung', 'Duplikat-Prüfung'] },
+];
+
+const IMPACT_META = {
+  0: { label: 'Lesezugriff',       color: '#10B981', dots: 0 },
+  1: { label: 'Niedriges Risiko',  color: '#3B82F6', dots: 1 },
+  2: { label: 'Mittleres Risiko',  color: '#F59E0B', dots: 2 },
+  3: { label: 'Hohes Risiko',      color: '#EF4444', dots: 3 },
 };
 
+const MODE_ORDER = ['off', 'ask', 'on'];
+const MODE_LABEL = { off: 'Aus', ask: 'Vorschlagen', on: 'Eigenständig' };
+const MODE_ACCENT = { off: 'transparent', ask: '#10B981', on: '#10B981' };
+const MODE_HINT = {
+  off: 'wird derzeit nicht eingesetzt.',
+  ask: 'bereitet einen Vorschlag vor, den du manuell bestätigst.',
+  on:  'wird eigenständig eingesetzt, sobald die Bedingungen passen.',
+};
+
+/* ── Sensitivity indicator: 3-dot bar + Label ── */
+function Sensitivity({ impact, compact }) {
+  const meta = IMPACT_META[impact];
+  return (
+    <span style={{
+      display: 'inline-flex', alignItems: 'center', gap: 7,
+      fontSize: compact ? 11 : 11.5, color: '#64748B',
+      whiteSpace: 'nowrap',
+    }}>
+      <span style={{ display: 'inline-flex', gap: 3 }}>
+        {[1, 2, 3].map((n) => (
+          <span key={n} style={{
+            width: 5, height: 5, borderRadius: '50%',
+            background: n <= meta.dots ? meta.color : '#E2E8F0',
+          }} />
+        ))}
+      </span>
+      {meta.label}
+    </span>
+  );
+}
+
+/* ── Segmentcontrol Aus / Nachfragen / Eigenständig ── */
+function ModeSelect({ value, onChange }) {
+  return (
+    <div
+      role="radiogroup"
+      onClick={(e) => e.stopPropagation()}
+      style={{
+        display: 'inline-flex',
+        padding: 2,
+        background: '#F1F5F9',
+        borderRadius: 7,
+      }}
+    >
+      {MODE_ORDER.map((m) => {
+        const active = value === m;
+        return (
+          <button
+            key={m}
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(m)}
+            style={{
+              padding: '4px 11px',
+              fontSize: 11, fontWeight: active ? 600 : 500,
+              fontFamily: 'inherit',
+              color: active ? '#0F172A' : '#64748B',
+              background: active ? '#FFFFFF' : 'transparent',
+              border: 'none',
+              borderRadius: 5,
+              cursor: 'pointer',
+              boxShadow: active ? '0 1px 2px rgba(15,23,42,0.08)' : 'none',
+              transition: 'background 120ms, color 120ms',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {MODE_LABEL[m]}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── Einzelzeile — zusammenklappbar ── */
+function ToolRow({ tool, mode, onMode, expanded, onToggleExpand, isLast }) {
+  const Logo = BRAND_LOGOS[tool.source];
+  const accent = MODE_ACCENT[mode];
+
+  return (
+    <div
+      style={{
+        borderBottom: isLast ? 'none' : '1px solid rgba(241,245,249,0.8)',
+        position: 'relative',
+      }}
+    >
+      {/* Akzent-Stripe links (Modus-Signal) */}
+      <span
+        aria-hidden
+        style={{
+          position: 'absolute', left: 0, top: 0, bottom: 0,
+          width: 2,
+          background: accent,
+          transition: 'background 150ms',
+        }}
+      />
+
+      <button
+        type="button"
+        onClick={onToggleExpand}
+        style={{
+          width: '100%',
+          background: 'transparent',
+          border: 'none',
+          textAlign: 'left',
+          padding: '12px 14px 12px 16px',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 14,
+          fontFamily: 'inherit',
+          transition: 'background 100ms',
+        }}
+        onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(248,250,252,0.6)')}
+        onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+      >
+        {/* Logo */}
+        {Logo
+          ? <div style={{ flexShrink: 0 }}><Logo size={28} /></div>
+          : <div style={{
+              width: 28, height: 28, borderRadius: 6,
+              background: '#F8FAFC', border: '1px solid #F1F5F9',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 10, fontWeight: 600, color: '#94A3B8', flexShrink: 0,
+            }}>
+              {tool.source.slice(0, 2).toUpperCase()}
+            </div>}
+
+        {/* Name + Scope */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{
+            fontSize: 13, fontWeight: 600, color: '#0F172A',
+            letterSpacing: '-0.005em', lineHeight: 1.3,
+            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+          }}>
+            {tool.name}
+          </div>
+          {tool.scope && (
+            <div style={{
+              fontSize: 11.5, color: '#94A3B8', marginTop: 1,
+              whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+            }}>
+              {tool.scope}
+            </div>
+          )}
+        </div>
+
+        {/* Risiko */}
+        <div style={{ flexShrink: 0, minWidth: 118 }}>
+          <Sensitivity impact={tool.impact} compact />
+        </div>
+
+        {/* Modus */}
+        <div style={{ flexShrink: 0 }}>
+          <ModeSelect value={mode} onChange={onMode} />
+        </div>
+
+        {/* Chevron */}
+        <ChevronDown
+          size={14}
+          color="#94A3B8"
+          strokeWidth={1.8}
+          style={{
+            flexShrink: 0,
+            transition: 'transform 180ms',
+            transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
+          }}
+        />
+      </button>
+
+      {/* Ausgeklappter Detail-Bereich — Fließtext statt Label-Raster */}
+      {expanded && (
+        <div style={{
+          padding: '18px 20px 20px',
+          borderTop: '1px solid #F1F5F9',
+        }}>
+          <p style={{
+            fontSize: 13, color: '#1E293B', lineHeight: 1.7,
+            margin: '0 0 10px', letterSpacing: '-0.005em', maxWidth: 760,
+          }}>
+            {tool.desc}
+          </p>
+
+          {tool.usage && (
+            <p style={{
+              margin: 0, fontSize: 12.5, color: '#64748B', lineHeight: 1.65,
+              maxWidth: 760, letterSpacing: '-0.003em',
+            }}>
+              <span style={{ color: '#94A3B8' }}>Einsatz · </span>
+              {tool.usage}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── Gruppe ── */
+function GroupIsland({ group, tools, getMode, onMode, expandedId, onExpand }) {
+  const activeCount = tools.filter((t) => getMode(t) !== 'off').length;
+  const Icon = group.icon;
+
+  return (
+    <section style={{ marginBottom: 26 }}>
+      {/* Kopf außerhalb des Islands */}
+      <div style={{
+        display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between',
+        gap: 12, marginBottom: 10, paddingLeft: 2,
+      }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0 }}>
+          <div style={{
+            width: 28, height: 28, borderRadius: 7,
+            background: '#F8FAFC', border: '1px solid #F1F5F9',
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+            flexShrink: 0, marginTop: 2,
+          }}>
+            <Icon size={13} color="#64748B" strokeWidth={1.8} />
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{
+              fontSize: 13.5, fontWeight: 600, color: '#1E293B',
+              letterSpacing: '-0.005em', lineHeight: 1.25,
+            }}>
+              {group.title}
+            </div>
+            <div style={{ fontSize: 12, color: '#64748B', marginTop: 1, lineHeight: 1.5 }}>
+              {group.subtitle}
+            </div>
+          </div>
+        </div>
+        <div style={{
+          fontSize: 11, color: '#64748B',
+          whiteSpace: 'nowrap', flexShrink: 0,
+          fontVariantNumeric: 'tabular-nums',
+        }}>
+          <span style={{ fontWeight: 600, color: '#0F172A' }}>{activeCount}</span>
+          <span style={{ color: '#CBD5E1', margin: '0 4px' }}>/</span>
+          {tools.length} aktiv
+        </div>
+      </div>
+
+      {/* Island mit Zeilenliste */}
+      <div style={{
+        background: '#FFFFFF',
+        border: '1px solid rgba(226,232,240,0.8)',
+        borderRadius: 10,
+        boxShadow: '0 1px 2px rgba(15,23,42,0.02)',
+        overflow: 'hidden',
+      }}>
+        {tools.map((tool, idx) => (
+          <ToolRow
+            key={tool.id}
+            tool={tool}
+            mode={getMode(tool)}
+            onMode={(m) => onMode(tool, m)}
+            expanded={expandedId === tool.id}
+            onToggleExpand={() => onExpand(expandedId === tool.id ? null : tool.id)}
+            isLast={idx === tools.length - 1}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ── Haupt-Tab ── */
 export default function AgentFunctionsTab({ config, onChange }) {
   const c = config || {};
-  const enabledFunctions = c.enabledFunctions || {};
-  const [search, setSearch] = useState('');
-  const [riskFilter, setRiskFilter] = useState('all'); // all | read | low | medium | high
+  const toolModes = c.toolModes || {};
+  const legacy = c.enabledFunctions || {};
+  const [expandedId, setExpandedId] = useState(null);
 
-  const toggleFn = (id) => {
-    const willEnable = !isFnEnabled(id);
-    const next = { ...enabledFunctions, [id]: willEnable };
-    const fn = FUNCTIONS.find(f => f.id === id);
-    onChange({ ...c, enabledFunctions: next }, {
-      key: `fn:${id}`,
-      label: `Funktion „${fn?.name || id}"`,
-      valueLabel: willEnable ? 'Aktiviert' : 'Deaktiviert',
+  const getMode = (tool) => {
+    if (toolModes[tool.id]) return toolModes[tool.id];
+    if (legacy[tool.id] === false) return 'off';
+    return tool.defaultMode || 'ask';
+  };
+
+  const setMode = (tool, mode) => {
+    const next = { ...toolModes, [tool.id]: mode };
+    onChange({ ...c, toolModes: next }, {
+      key: `tool:${tool.id}`,
+      label: `Fähigkeit „${tool.name}"`,
+      valueLabel: MODE_LABEL[mode],
     });
   };
-  const isFnEnabled = (id) => enabledFunctions[id] !== false;
 
-  const filtered = useMemo(() => FUNCTIONS.filter(fn => {
-    const q = search.toLowerCase();
-    const matchSearch = !q || fn.name.toLowerCase().includes(q) || fn.description.toLowerCase().includes(q) || (fn.source || '').toLowerCase().includes(q);
-    const matchRisk = riskFilter === 'all' || fn.risk === riskFilter;
-    return matchSearch && matchRisk;
-  }), [search, riskFilter]);
+  const grouped = useMemo(() => GROUPS.map((g) => ({
+    ...g,
+    tools: TOOLS.filter((t) => g.sources.includes(t.source)),
+  })), []);
 
-  const byGroup = useMemo(() => ({
-    info: filtered.filter(f => f.group === 'info'),
-    action: filtered.filter(f => f.group === 'action'),
-  }), [filtered]);
-
-  const riskCount = (r) => FUNCTIONS.filter(f => r === 'all' || f.risk === r).length;
-  const enabledCount = FUNCTIONS.filter(f => isFnEnabled(f.id)).length;
+  const activeTotal = TOOLS.filter((t) => getMode(t) !== 'off').length;
 
   return (
     <div>
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, marginBottom: 20 }}>
+      {/* Seiten-Kopf */}
+      <div style={{
+        display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
+        gap: 16, marginBottom: 22,
+      }}>
         <div>
-          <h3 style={{ fontSize: 15, fontWeight: 600, color: '#0F172A', margin: '0 0 4px' }}>Funktionsaufrufe</h3>
-          <p style={{ fontSize: 13, color: '#64748B', lineHeight: 1.5, margin: 0 }}>
-            API-Funktionen, die der AI-Agent bei passenden Anfragen automatisch aufrufen darf.
+          <h3 style={{
+            fontSize: 16, fontWeight: 600, color: '#0F172A',
+            margin: '0 0 4px', letterSpacing: '-0.01em',
+          }}>
+            Fähigkeiten
+          </h3>
+          <p style={{ fontSize: 13, color: '#64748B', lineHeight: 1.5, margin: 0, maxWidth: 640 }}>
+            Entscheide für jede Fähigkeit, ob der Agent sie ignorieren, vor Nutzung Rückfrage halten oder eigenständig einsetzen soll.
           </p>
         </div>
-        <div style={{ fontSize: 12, color: '#64748B', background: '#F8FAFC', border: '1px solid #F1F5F9', padding: '6px 10px', borderRadius: 8, whiteSpace: 'nowrap' }}>
-          <span style={{ fontWeight: 600, color: '#0F172A' }}>{enabledCount}</span> / {FUNCTIONS.length} aktiv
+        <div style={{
+          fontSize: 12, color: '#64748B',
+          whiteSpace: 'nowrap', flexShrink: 0, fontVariantNumeric: 'tabular-nums',
+          paddingTop: 3,
+        }}>
+          <span style={{ fontWeight: 600, color: '#0F172A' }}>{activeTotal}</span>
+          <span style={{ color: '#CBD5E1', margin: '0 4px' }}>von</span>
+          {TOOLS.length} aktiv
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
-        <div style={{ position: 'relative', flex: 1, maxWidth: 320 }}>
-          <Search size={14} color="#94A3B8" style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)' }} />
-          <input
-            value={search} onChange={e => setSearch(e.target.value)}
-            placeholder="Funktion suchen…"
-            style={{
-              width: '100%', padding: '8px 10px 8px 32px', fontSize: 13, color: '#0F172A',
-              background: '#FFF', border: '1px solid #E2E8F0', borderRadius: 8,
-              outline: 'none', boxSizing: 'border-box',
-            }}
-          />
-        </div>
-        <div style={{ display: 'flex', gap: 4, padding: 3, background: '#F1F5F9', borderRadius: 8 }}>
-          {[
-            { k: 'all', label: 'Alle' },
-            { k: 'read', label: 'Lesend' },
-            { k: 'low', label: 'Niedrig' },
-            { k: 'medium', label: 'Mittel' },
-            { k: 'high', label: 'Hoch' },
-          ].map(({ k, label }) => (
-            <button key={k} onClick={() => setRiskFilter(k)}
-              style={{
-                padding: '5px 10px', borderRadius: 5, border: 'none', cursor: 'pointer',
-                fontSize: 12, fontWeight: 500,
-                background: riskFilter === k ? '#FFF' : 'transparent',
-                color: riskFilter === k ? '#0F172A' : '#64748B',
-                boxShadow: riskFilter === k ? '0 1px 2px rgba(15,23,42,0.06)' : 'none',
-              }}>
-              {label} <span style={{ color: '#94A3B8', marginLeft: 2 }}>· {riskCount(k)}</span>
-            </button>
-          ))}
-        </div>
+      {/* Legende */}
+      <div style={{
+        display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'center',
+        fontSize: 11, color: '#64748B',
+        padding: '8px 2px 18px',
+        borderBottom: '1px solid rgba(241,245,249,0.8)',
+        marginBottom: 22,
+      }}>
+        <span style={{
+          fontSize: 10.5, fontWeight: 600, color: '#94A3B8',
+          textTransform: 'uppercase', letterSpacing: '0.05em',
+        }}>
+          Risiko
+        </span>
+        {[0, 1, 2, 3].map((i) => {
+          const m = IMPACT_META[i];
+          return (
+            <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ display: 'inline-flex', gap: 3 }}>
+                {[1, 2, 3].map((n) => (
+                  <span key={n} style={{
+                    width: 5, height: 5, borderRadius: '50%',
+                    background: n <= m.dots ? m.color : '#E2E8F0',
+                  }} />
+                ))}
+              </span>
+              {m.label}
+            </span>
+          );
+        })}
       </div>
 
-      {/* Groups */}
-      {['info', 'action'].map(groupKey => {
-        const items = byGroup[groupKey];
-        if (!items.length) return null;
-        const meta = GROUPS[groupKey];
+      {grouped.map((g) => {
+        if (!g.tools.length) return null;
         return (
-          <div key={groupKey} style={{ marginBottom: 28 }}>
-            <div style={{ marginBottom: 12 }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>{meta.title}</span>
-              <span style={{ fontSize: 12, color: '#94A3B8', marginLeft: 8 }}>{meta.desc}</span>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 12 }}>
-              {items.map(fn => (
-                <FunctionCard
-                  key={fn.id} {...fn}
-                  enabled={isFnEnabled(fn.id)}
-                  onToggle={() => toggleFn(fn.id)}
-                />
-              ))}
-            </div>
-          </div>
+          <GroupIsland
+            key={g.key}
+            group={g}
+            tools={g.tools}
+            getMode={getMode}
+            onMode={setMode}
+            expandedId={expandedId}
+            onExpand={setExpandedId}
+          />
         );
       })}
-
-      {filtered.length === 0 && (
-        <div style={{ padding: 40, textAlign: 'center', color: '#94A3B8', fontSize: 13 }}>
-          Keine Funktion gefunden.
-        </div>
-      )}
     </div>
   );
 }

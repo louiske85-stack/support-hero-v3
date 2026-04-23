@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -31,14 +31,20 @@ export default function RetourenPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [workspaceId, setWorkspaceId] = useState(null);
 
-  // Get workspace
+  // Get workspace (auto-creates wenn keiner existiert)
   useEffect(() => {
     const loadWorkspace = async () => {
       try {
-        const user = await base44.auth.me();
-        const workspaces = await base44.entities.Workspace.filter({ owner_email: user.email });
+        const user = await api.auth.me();
+        const workspaces = await api.entities.Workspace.filter({ owner_email: user.email });
         if (workspaces.length > 0) {
           setWorkspaceId(workspaces[0].id);
+        } else {
+          const created = await api.entities.Workspace.create({
+            owner_email: user.email,
+            name: user.full_name || 'Mein Workspace',
+          });
+          setWorkspaceId(created.id);
         }
       } catch (error) {
         console.error('Error loading workspace:', error);
@@ -52,7 +58,7 @@ export default function RetourenPage() {
     queryKey: ['retouren', workspaceId],
     queryFn: async () => {
       if (!workspaceId) return [];
-      return await base44.entities.ReturnsSheet.filter({ workspace_id: workspaceId }, '-created_date');
+      return await api.entities.ReturnsSheet.filter({ workspace_id: workspaceId }, '-created_date');
     },
     enabled: !!workspaceId,
   });

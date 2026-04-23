@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Plus, X, Loader2 } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 import { useToast } from '@/components/ui/use-toast';
 
 const labelStyle = { fontSize: 11, fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 };
@@ -66,19 +66,19 @@ export default function WissenAddFormQA({ onSuccess, onCancel }) {
 
     try {
       // Check if a "qna" source with this name already exists
-      const allSources = await base44.entities.KnowledgeSource.filter({ type: 'qna', name }, '-created_date', 1);
+      const allSources = await api.entities.KnowledgeSource.filter({ type: 'qna', name }, '-created_date', 1);
       
       if (allSources.length > 0) {
         // Append to existing source
         const existing = allSources[0];
         const merged = [...(existing.qa_pairs || []), ...newQaPairs];
-        await base44.entities.KnowledgeSource.update(existing.id, {
+        await api.entities.KnowledgeSource.update(existing.id, {
           qa_pairs: merged,
           status: 'Aktiv',
         });
       } else {
         // Create new source
-        await base44.entities.KnowledgeSource.create({
+        await api.entities.KnowledgeSource.create({
           type: 'qna',
           name,
           status: 'Aktiv',

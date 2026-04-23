@@ -1,7 +1,7 @@
 import React, { useState, useRef } from "react";
 import { X, FileUp, FileText, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import api from "@/api/apiClient";
 
 const CATEGORIES_LIST = [
   { id: 'allgemein', name: 'Allgemein' },
@@ -28,8 +28,8 @@ export default function DbPdfModal({ defaultCategory, onImport, onClose }) {
     setTitle(f.name.replace('.pdf', ''));
     setProcessing(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file: f });
-      const result = await base44.integrations.Core.ExtractDataFromUploadedFile({
+      const { file_url } = await api.integrations.Core.UploadFile({ file: f });
+      const result = await api.integrations.Core.ExtractDataFromUploadedFile({
         file_url,
         json_schema: { type: "object", properties: { text_content: { type: "string" } }, required: ["text_content"] }
       });

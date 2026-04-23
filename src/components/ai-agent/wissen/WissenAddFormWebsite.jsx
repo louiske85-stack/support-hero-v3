@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Loader2, CheckCircle, AlertCircle, Globe } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
+import { apiTry } from '@/api/apiTry';
 
 const labelStyle = { fontSize: 11, fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 };
 const inputStyle = { width: '100%', padding: '10px 12px', fontSize: 14, color: '#1E293B', border: '1px solid #E2E8F0', borderRadius: 8, outline: 'none', fontFamily: 'Inter, sans-serif', boxSizing: 'border-box' };
@@ -68,133 +69,57 @@ export default function WissenAddFormWebsite({ onSuccess, onCancel, onSourceCrea
     };
   }, []);
 
+  // Normalisiere die User-Eingabe: https:// wird transparent ergänzt,
+  // führende Slashes/Spaces werden entfernt.
+  const normalizeUrl = (raw) => {
+    const trimmed = (raw || '').trim().replace(/^\/+/, '');
+    if (!trimmed) return '';
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    return `https://${trimmed}`;
+  };
+
   const handleScan = async () => {
     setError('');
-    if (!isValidUrl(url)) {
-      setError('Bitte gib eine gültige URL ein (z.B. https://example.com)');
+    const fullUrl = normalizeUrl(url);
+    if (!isValidUrl(fullUrl)) {
+      setError('Bitte gib eine gültige Domain ein (z.B. example.com)');
       return;
     }
 
-    const hostname = new URL(url).hostname;
+    const hostname = new URL(fullUrl).hostname;
     const scanMode = mode === 'single' ? 'single_page' : 'full_crawl';
 
-    // Close dialog immediately — create + scan run in background.
-    // Parent re-fetches list on close (via onSuccess) and again after the create settles.
-    (async () => {
-      try {
-        const sourceRecord = await base44.entities.KnowledgeSource.create({
-          name: hostname,
-          type: 'websites',
-          url: url,
-          status: 'Scannt...',
-          scan_mode: scanMode,
-          qa_pairs: [],
-          scanned_domains: [],
-          page_count: 0,
-        });
-        base44.functions.invoke('scanWebsite', {
-          url,
-          mode: mode === 'single' ? 'single' : 'full',
-          sourceId: sourceRecord.id,
-        }).catch(() => {});
-        // Trigger a second list refresh once the record is actually in the DB.
-        onSourceCreated && onSourceCreated(sourceRecord.id);
-      } catch {
-        // Swallow — user already left the dialog. Toast handled by parent if needed.
-      }
-    })();
-
-    onSuccess && onSuccess(null);
-    return;
-    // eslint-disable-next-line no-unreachable
-    if (mode === 'full') {
-      setProgressText('Webseite wird gescannt — das dauert ca. 1–2 Minuten.');
-      pollingRef.current = setInterval(async () => {
-        const all = await base44.entities.KnowledgeSource.list('-created_date', 200);
-        const src = all.find(s => s.id === sourceRecord.id);
-        if (src) {
-          const domains = src.scanned_domains || [];
-          setDomainProgress(domains);
-          const totalPages = domains.reduce((s, d) => s + (d.page_count || 0), 0);
-          const totalQa = (src.qa_pairs || []).length;
-          setTotalStats({ pages: totalPages, qa: totalQa });
-        }
-      }, 3000);
-    } else {
-      setProgressText('Seite wird analysiert — das dauert ca. 1–2 Minuten.');
-    }
-
-    // Call backend
-    let response;
+    // Optimistische Source sofort in der Tabelle anzeigen —
+    // unabhängig davon, ob das Backend gerade antwortet.
+    const optimisticId = `optimistic-${Date.now()}`;
+    const optimisticRecord = {
+      id: optimisticId,
+      name: hostname,
+      type: 'websites',
+      url: fullUrl,
+      status: 'Scannt...',
+      scan_mode: scanMode,
+      qa_pairs: [],
+      scanned_domains: [],
+      page_count: 0,
+      created_date: new Date().toISOString(),
+      _optimistic: true,
+    };
     try {
-      response = await base44.functions.invoke('scanWebsite', {
-        url,
-        mode: mode === 'single' ? 'single' : 'full',
-        sourceId: sourceRecord.id,
-      });
-    } catch (err) {
-      if (pollingRef.current) { clearInterval(pollingRef.current); pollingRef.current = null; }
-      // Check if progress updates already saved some QA pairs
-      let savedPairs = 0;
-      try {
-        const all = await base44.entities.KnowledgeSource.list('-created_date', 200);
-        const src = all.find(s => s.id === sourceRecord.id);
-        savedPairs = (src?.qa_pairs || []).length;
-      } catch {}
-      if (savedPairs > 0) {
-        // Partial success — mark as Aktiv
-        await base44.entities.KnowledgeSource.update(sourceRecord.id, {
-          status: 'Aktiv',
-          last_scanned_at: new Date().toISOString(),
-          error_message: 'Einige Seiten konnten nicht verarbeitet werden. Die erfolgreich gescannten Q&A-Paare wurden gespeichert.',
-        });
-        setLoading(false);
-        setSuccess({ qa: savedPairs, pages: 0, domains: 0, partialMsg: 'Einige Seiten konnten nicht verarbeitet werden.' });
-        setTimeout(() => { onSuccess && onSuccess(sourceRecord.id); }, 2500);
-      } else {
-        const friendlyMsg = friendlyError(err?.response?.data?.error || err?.message);
-        await base44.entities.KnowledgeSource.update(sourceRecord.id, { status: 'Fehler', error_message: friendlyMsg });
-        setLoading(false);
-        setError(friendlyMsg);
-      }
-      return;
-    }
+      window.dispatchEvent(new CustomEvent('wissen:source-added', { detail: optimisticRecord }));
+    } catch {}
 
-    if (pollingRef.current) { clearInterval(pollingRef.current); pollingRef.current = null; }
-
-    if (response.data.error) {
-      const friendlyMsg = friendlyError(response.data.error);
-      await base44.entities.KnowledgeSource.update(sourceRecord.id, { status: 'Fehler', error_message: friendlyMsg });
-      setLoading(false);
-      setError(friendlyMsg);
-      return;
-    }
-
-    const { qa_pairs, page_count, scanned_domains, failed_pages, total_pages } = response.data;
-
-    // CRITICAL: If we have any QA pairs, this is a success — never set to Fehler
-    const partialMsg = (failed_pages > 0 && total_pages > 0)
-      ? `${total_pages - failed_pages} von ${total_pages} Seiten wurden erfolgreich verarbeitet. ${failed_pages} Seiten konnten nicht gelesen werden.`
-      : '';
-
-    await base44.entities.KnowledgeSource.update(sourceRecord.id, {
-      status: 'Aktiv',
-      qa_pairs: qa_pairs,
-      page_count: page_count,
-      scanned_domains: scanned_domains || [],
-      last_scanned_at: new Date().toISOString(),
-      error_message: partialMsg,
-      scan_errors: response.data.scan_errors || [],
+    // Close dialog immediately — create + scan run in background
+    runScanInBackground({
+      hostname,
+      fullUrl,
+      scanMode,
+      mode,
+      optimisticId,
+      onSourceCreated,
     });
 
-    setDomainProgress(scanned_domains || []);
-    setTotalStats({ pages: page_count, qa: qa_pairs.length });
-    setLoading(false);
-    setSuccess({ qa: qa_pairs.length, pages: page_count, domains: (scanned_domains || []).length, partialMsg });
-
-    setTimeout(() => {
-      onSuccess && onSuccess(sourceRecord.id);
-    }, 2500);
+    onSuccess && onSuccess(null);
   };
 
   if (success) {
@@ -230,9 +155,65 @@ export default function WissenAddFormWebsite({ onSuccess, onCancel, onSourceCrea
 
 <div style={{ marginBottom: 20 }}>
         <div style={labelStyle}>Website-URL</div>
-        <input value={url} onChange={e => { setUrl(e.target.value); setError(''); }} placeholder="https://example.com"
-          style={{ ...inputStyle, borderColor: error ? '#EF4444' : url ? '#645CFF' : '#E2E8F0' }}
-          disabled={loading} />
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'stretch',
+            width: '100%',
+            border: `1px solid ${error ? '#EF4444' : url ? '#6366F1' : '#E2E8F0'}`,
+            borderRadius: 8,
+            background: '#FFFFFF',
+            overflow: 'hidden',
+            transition: 'border-color 120ms ease',
+          }}
+        >
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              padding: '0 12px',
+              fontSize: 13.5,
+              color: '#94A3B8',
+              background: '#F8FAFC',
+              borderRight: '1px solid #E2E8F0',
+              fontFamily: 'Inter, sans-serif',
+              userSelect: 'none',
+              flexShrink: 0,
+            }}
+          >
+            https://
+          </span>
+          <input
+            value={url}
+            onChange={e => {
+              // Falls der User trotzdem https:// hineinkopiert, entfernen.
+              const cleaned = e.target.value.replace(/^https?:\/\//i, '');
+              setUrl(cleaned);
+              setError('');
+            }}
+            onPaste={e => {
+              const pasted = (e.clipboardData.getData('text') || '').replace(/^https?:\/\//i, '');
+              if (pasted !== e.clipboardData.getData('text')) {
+                e.preventDefault();
+                setUrl(pasted);
+                setError('');
+              }
+            }}
+            placeholder="example.com"
+            disabled={loading}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              padding: '10px 12px',
+              fontSize: 14,
+              color: '#1E293B',
+              border: 'none',
+              outline: 'none',
+              background: 'transparent',
+              fontFamily: 'Inter, sans-serif',
+            }}
+          />
+        </div>
         {error && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, color: '#EF4444', fontSize: 13 }}>
             <AlertCircle size={14} /> {error}
@@ -286,4 +267,92 @@ export default function WissenAddFormWebsite({ onSuccess, onCancel, onSourceCrea
       )}
     </div>
   );
+}
+
+/**
+ * Im Hintergrund: KnowledgeSource anlegen, Scan starten, bei Fehler Status=Fehler.
+ * Keine UI-Interaktion — Feedback via Custom-Events an DatenquellenTable / Detail-View
+ * und Toast über apiTry.
+ */
+async function runScanInBackground({ hostname, fullUrl, scanMode, mode, optimisticId, onSourceCreated }) {
+  const { data: sourceRecord, error: createErr } = await apiTry(
+    () => api.entities.KnowledgeSource.create({
+      name: hostname,
+      type: 'websites',
+      url: fullUrl,
+      status: 'Scannt...',
+      scan_mode: scanMode,
+      qa_pairs: [],
+      scanned_domains: [],
+      page_count: 0,
+    }),
+    { context: 'Quelle anlegen' }
+  );
+
+  if (createErr || !sourceRecord) {
+    // Optimistischen Eintrag wieder entfernen
+    window.dispatchEvent(new CustomEvent('wissen:source-removed', { detail: { id: optimisticId } }));
+    return;
+  }
+
+  // Optimistischen Eintrag durch echten ersetzen
+  window.dispatchEvent(new CustomEvent('wissen:source-replaced', {
+    detail: { optimisticId, realRecord: sourceRecord },
+  }));
+  onSourceCreated && onSourceCreated(sourceRecord.id);
+
+  // Scan starten
+  const { data: scanResp, error: scanErr } = await apiTry(
+    () => api.functions.invoke('scanWebsite', {
+      url: fullUrl,
+      mode: mode === 'single' ? 'single' : 'full',
+      sourceId: sourceRecord.id,
+    }),
+    { context: 'Scan' }
+  );
+
+  if (scanErr) {
+    const friendlyMsg = friendlyError(scanErr?.message);
+    await apiTry(
+      () => api.entities.KnowledgeSource.update(sourceRecord.id, {
+        status: 'Fehler',
+        error_message: friendlyMsg,
+      }),
+      { silent: true, context: 'Quelle aktualisieren' }
+    );
+    window.dispatchEvent(new CustomEvent('wissen:source-updated', { detail: { id: sourceRecord.id } }));
+    return;
+  }
+
+  // Scan erfolgreich — Source mit Ergebnissen updaten
+  const result = scanResp?.data || scanResp || {};
+  const { qa_pairs = [], page_count = 0, scanned_domains = [], failed_pages = 0, total_pages = 0 } = result;
+
+  if (result.error) {
+    const friendlyMsg = friendlyError(result.error);
+    await apiTry(
+      () => api.entities.KnowledgeSource.update(sourceRecord.id, { status: 'Fehler', error_message: friendlyMsg }),
+      { silent: true, context: 'Quelle aktualisieren' }
+    );
+    window.dispatchEvent(new CustomEvent('wissen:source-updated', { detail: { id: sourceRecord.id } }));
+    return;
+  }
+
+  const partialMsg = (failed_pages > 0 && total_pages > 0)
+    ? `${total_pages - failed_pages} von ${total_pages} Seiten wurden erfolgreich verarbeitet. ${failed_pages} Seiten konnten nicht gelesen werden.`
+    : '';
+
+  await apiTry(
+    () => api.entities.KnowledgeSource.update(sourceRecord.id, {
+      status: 'Aktiv',
+      qa_pairs,
+      page_count,
+      scanned_domains,
+      last_scanned_at: new Date().toISOString(),
+      error_message: partialMsg,
+      scan_errors: result.scan_errors || [],
+    }),
+    { silent: true, context: 'Quelle aktualisieren' }
+  );
+  window.dispatchEvent(new CustomEvent('wissen:source-updated', { detail: { id: sourceRecord.id } }));
 }

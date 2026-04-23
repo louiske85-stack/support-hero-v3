@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -23,14 +23,14 @@ export default function ReturnsSheetTab() {
 
   const { data: user } = useQuery({
     queryKey: ['user'],
-    queryFn: () => base44.auth.me(),
+    queryFn: () => api.auth.me(),
   });
 
   const { data: userSettings = [] } = useQuery({
     queryKey: ['userSettings', user?.email],
     queryFn: async () => {
       if (!user) return [];
-      return base44.entities.GlobalSettings.filter({ created_by: user.email });
+      return api.entities.GlobalSettings.filter({ created_by: user.email });
     },
     enabled: !!user,
   });
@@ -41,7 +41,7 @@ export default function ReturnsSheetTab() {
     queryKey: ['returnsSheet', workspace_id],
     queryFn: async () => {
       if (!workspace_id) return [];
-      return base44.entities.ReturnsSheet.filter({ workspace_id }, '-refund_number');
+      return api.entities.ReturnsSheet.filter({ workspace_id }, '-refund_number');
     },
     enabled: !!workspace_id,
   });
@@ -50,7 +50,7 @@ export default function ReturnsSheetTab() {
     queryKey: ['allDecisionLogs', workspace_id],
     queryFn: async () => {
       if (!workspace_id) return [];
-      return base44.entities.AIDecisionLog.filter({ workspace_id });
+      return api.entities.AIDecisionLog.filter({ workspace_id });
     },
     enabled: !!workspace_id,
   });

@@ -86,7 +86,22 @@ export default function Layout({ children, currentPageName }) {
             <ReturnsHubSidebar />
           )}
           <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', flex: 1, minWidth: 0 }}>
-            <main className={cn((currentPageName === 'Inbox' || currentPageName === 'AIAgentPage' || currentPageName === 'Integrations' || currentPageName === 'Posteingang') ? 'p-0' : 'p-6 md:p-8', 'flex-1 min-h-0')} style={(currentPageName === 'Integrations' || currentPageName === 'Posteingang') ? { background: '#FFFFFF' } : undefined} role="main">
+            <main
+              className={cn(
+                ((currentPageName === 'Inbox' || currentPageName === 'AIAgentPage' || currentPageName === 'Integrations' || currentPageName === 'Posteingang' || currentPageName === 'Supplier' || currentPageName === 'LiveChat' || currentPageName === 'Disputes')
+                  || (typeof currentPageName === 'string' && currentPageName.startsWith('Returns')))
+                  ? 'p-0'
+                  : 'p-6 md:p-8',
+                'flex-1 min-h-0'
+              )}
+              style={
+                (currentPageName === 'Integrations' || currentPageName === 'Posteingang' || currentPageName === 'LiveChat' || currentPageName === 'Disputes'
+                  || (typeof currentPageName === 'string' && currentPageName.startsWith('Returns')))
+                  ? { background: '#FFFFFF' }
+                  : undefined
+              }
+              role="main"
+            >
               {children}
             </main>
             {!inIframe && <OnboardingWrapper />}

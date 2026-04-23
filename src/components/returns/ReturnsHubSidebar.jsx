@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Globe, BarChart3, Settings, Package } from 'lucide-react';
+import { Globe, BarChart3, Settings, Package, Tag } from 'lucide-react';
 
 const navItems = [
   { key: 'overview', label: 'Retouren', Icon: Package, href: '/Returns' },
+  { key: 'labels', label: 'Versandlabels', Icon: Tag, href: '/ReturnsLabels' },
   { key: 'portal', label: 'Portal', Icon: Globe, href: '/ReturnsPortalDashboard' },
   { key: 'settings', label: 'Einstellungen', Icon: Settings, href: '/ReturnsSettings' },
   { key: 'analytics', label: 'Analytics', Icon: BarChart3, href: '/ReturnsAnalytics' },

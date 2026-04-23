@@ -1,50 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   RefreshCw, UserPlus, Users, UserCheck, Clock, Search, MoreHorizontal,
-  Mail, Calendar, Shield, Trash2, X,
+  Mail, Calendar, Shield, Trash2, X, Upload, MessageCircle,
   LayoutDashboard, Inbox, RotateCcw, BarChart3, MessageSquare,
   HelpCircle, FolderOpen, Settings,
 } from 'lucide-react';
-
-// Mock Data
-const MEMBERS = [
-  {
-    id: 1,
-    name: 'Max Mustermann',
-    email: 'max@company.de',
-    rolle: 'inhaber',
-    anstellung: 'vollzeit',
-    arbeitstage: ['mo', 'di', 'mi', 'do', 'fr'],
-    bereiche: ['Support', 'Retouren'],
-    beigetreten: '2024-01-24',
-    status: 'aktiv',
-    farbe: 'emerald',
-  },
-  {
-    id: 2,
-    name: 'Anna Schmidt',
-    email: 'anna@company.de',
-    rolle: 'admin',
-    anstellung: 'vollzeit',
-    arbeitstage: ['mo', 'di', 'mi', 'do', 'fr'],
-    bereiche: ['Support'],
-    beigetreten: '2024-03-15',
-    status: 'aktiv',
-    farbe: 'blue',
-  },
-  {
-    id: 3,
-    name: 'Tom Weber',
-    email: 'tom@company.de',
-    rolle: 'mitglied',
-    anstellung: 'teilzeit',
-    arbeitstage: ['mo', 'mi', 'fr'],
-    bereiche: ['Retouren'],
-    beigetreten: '2024-06-10',
-    status: 'aktiv',
-    farbe: 'rose',
-  },
-];
+import { loadTeam, saveTeam, updateMember as updateTeamMember, subscribeTeam } from '../components/team/teamStore';
 
 const PENDING_INVITES = [
   { id: 101, email: 'neu@company.de', rolle: 'mitglied', eingeladen: '2024-12-20' },
@@ -101,6 +62,7 @@ const MemberRow = ({ member, onClick }) => {
     amber: 'bg-amber-500',
     violet: 'bg-violet-500',
   };
+  const hasPhoto = !!member.photoUrl;
 
   const rolleStyles = {
     inhaber: { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200' },
@@ -118,8 +80,11 @@ const MemberRow = ({ member, onClick }) => {
       className="w-full flex items-center gap-4 px-5 py-4 hover:bg-gray-50 transition-colors text-left group"
     >
       {/* Avatar */}
-      <div className={`w-11 h-11 rounded-xl ${avatarColors[member.farbe]} flex items-center justify-center flex-shrink-0`}>
-        <span className="text-white font-semibold text-sm">{initials}</span>
+      <div className={`w-11 h-11 rounded-xl ${hasPhoto ? 'bg-gray-100' : avatarColors[member.farbe]} flex items-center justify-center flex-shrink-0 overflow-hidden`}>
+        {hasPhoto
+          ? <img src={member.photoUrl} alt="" className="w-full h-full object-cover" />
+          : <span className="text-white font-semibold text-sm">{initials}</span>
+        }
       </div>
 
       {/* Name & Email */}
@@ -216,14 +181,24 @@ const PendingInviteRow = ({ invite }) => (
 );
 
 // Member Slideout
-const MemberSlideout = ({ member, onClose }) => {
+const MemberSlideout = ({ member, onClose, onSave }) => {
   const [formData, setFormData] = useState({
     rolle: member.rolle,
     anstellung: member.anstellung,
     arbeitstage: member.arbeitstage,
     bereiche: member.bereiche,
+    photoUrl: member.photoUrl || '',
+    showInWidget: member.showInWidget !== false,
     berechtigungen: ['dashboard', 'inbox', 'retouren', 'analytics'],
   });
+  const fileRef = useRef(null);
+
+  const handlePhotoFile = (file) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = (e) => setFormData(prev => ({ ...prev, photoUrl: e.target.result }));
+    reader.readAsDataURL(file);
+  };
 
   const tage = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
   const tageLabels = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -274,7 +249,10 @@ const MemberSlideout = ({ member, onClose }) => {
             >
               Abbrechen
             </button>
-            <button className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-xl transition-colors">
+            <button
+              onClick={() => { onSave?.(formData); onClose(); }}
+              className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium rounded-xl transition-colors"
+            >
               Speichern
             </button>
           </div>
@@ -284,12 +262,66 @@ const MemberSlideout = ({ member, onClose }) => {
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* Profile */}
           <div className="flex items-center gap-4">
-            <div className={`w-14 h-14 rounded-xl ${avatarColors[member.farbe]} flex items-center justify-center`}>
-              <span className="text-white font-bold text-lg">{initials}</span>
+            <div
+              onClick={() => fileRef.current?.click()}
+              className={`w-14 h-14 rounded-xl ${formData.photoUrl ? 'bg-gray-100' : avatarColors[member.farbe]} flex items-center justify-center cursor-pointer overflow-hidden relative group`}
+              title="Foto hochladen"
+            >
+              {formData.photoUrl
+                ? <img src={formData.photoUrl} alt="" className="w-full h-full object-cover" />
+                : <span className="text-white font-bold text-lg">{initials}</span>
+              }
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-xl">
+                <Upload className="w-4 h-4 text-white" />
+              </div>
             </div>
-            <div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => { handlePhotoFile(e.target.files?.[0]); e.target.value = ''; }}
+            />
+            <div className="flex-1">
               <h3 className="text-lg font-semibold text-gray-900">{member.name}</h3>
               <p className="text-sm text-gray-500">{member.email}</p>
+            </div>
+            {formData.photoUrl && (
+              <button
+                onClick={() => setFormData(prev => ({ ...prev, photoUrl: '' }))}
+                className="text-xs text-gray-400 hover:text-red-500 transition-colors"
+                title="Foto entfernen"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Chat-Widget Sichtbarkeit */}
+          <div className="flex items-start gap-3 p-4 bg-violet-50/50 border border-violet-100 rounded-xl">
+            <div className="w-9 h-9 rounded-lg bg-violet-100 flex items-center justify-center flex-shrink-0">
+              <MessageCircle className="w-4 h-4 text-violet-600" />
+            </div>
+            <div className="flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold text-gray-900">Im Live-Chat anzeigen</p>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Foto & Name erscheinen im Chat-Widget als Support-Agent.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setFormData(prev => ({ ...prev, showInWidget: !prev.showInWidget }))}
+                  className={`w-9 h-5 rounded-full relative flex-shrink-0 transition-colors ${formData.showInWidget ? 'bg-violet-600' : 'bg-gray-300'}`}
+                >
+                  <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-all ${formData.showInWidget ? 'left-4' : 'left-0.5'}`} />
+                </button>
+              </div>
+              {formData.showInWidget && !formData.bereiche?.includes('Support') && (
+                <p className="text-xs text-amber-600 mt-2">
+                  Mitglied erscheint nur im Widget wenn der Bereich „Support" zugewiesen ist.
+                </p>
+              )}
             </div>
           </div>
 
@@ -509,14 +541,27 @@ export default function TeamPage() {
   const [activeFilter, setActiveFilter] = useState('alle');
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [selectedMember, setSelectedMember] = useState(null);
+  const [members, setMembers] = useState(() => loadTeam());
+
+  // Sync: wenn der Store aktualisiert wird (z.B. von einem anderen Tab), re-rendern
+  useEffect(() => {
+    const unsub = subscribeTeam(setMembers);
+    return unsub;
+  }, []);
+
+  const handleSaveMember = (patch) => {
+    if (!selectedMember) return;
+    const next = updateTeamMember(selectedMember.id, patch);
+    setMembers(next);
+  };
 
   const stats = {
-    mitglieder: MEMBERS.length,
-    aktiv: MEMBERS.filter(m => m.status === 'aktiv').length,
+    mitglieder: members.length,
+    aktiv: members.filter(m => m.status === 'aktiv').length,
     ausstehend: PENDING_INVITES.length,
   };
 
-  const filteredMembers = MEMBERS.filter(m => {
+  const filteredMembers = members.filter(m => {
     if (activeFilter === 'inhaber') return m.rolle === 'inhaber';
     if (searchQuery) {
       return m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -633,7 +678,13 @@ export default function TeamPage() {
 
       {/* Modals */}
       {showInviteModal && <InviteModal onClose={() => setShowInviteModal(false)} />}
-      {selectedMember && <MemberSlideout member={selectedMember} onClose={() => setSelectedMember(null)} />}
+      {selectedMember && (
+        <MemberSlideout
+          member={selectedMember}
+          onClose={() => setSelectedMember(null)}
+          onSave={handleSaveMember}
+        />
+      )}
     </div>
   );
 }

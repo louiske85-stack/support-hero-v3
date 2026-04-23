@@ -142,8 +142,29 @@ export default function DbEditorPanel({ document, onSave, onDelete, onClose, pan
             </button>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <button onClick={onClose} style={{ padding: '8px 16px', borderRadius: 6, border: '1px solid #E3E3E0', background: '#FFFFFF', color: '#425466', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>Abbrechen</button>
-              <button onClick={handleSave} disabled={isSaving || !title.trim()} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', borderRadius: 6, border: 'none', background: '#635BFF', color: '#FFFFFF', fontSize: 13, fontWeight: 500, cursor: 'pointer', opacity: isSaving || !title.trim() ? 0.5 : 1 }}>
-                <Save size={14} /> {isSaving ? 'Speichert...' : 'Speichern'}
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={isSaving || !title.trim()}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 6,
+                  height: 32, padding: '0 12px',
+                  fontSize: 12, fontWeight: 500,
+                  color: (isSaving || !title.trim()) ? '#94A3B8' : '#FFFFFF',
+                  background: (isSaving || !title.trim()) ? '#F1F5F9' : '#6366F1',
+                  border: 'none', borderRadius: 6,
+                  cursor: (isSaving || !title.trim()) ? 'not-allowed' : 'pointer',
+                  boxShadow: (isSaving || !title.trim()) ? 'none' : '0 1px 2px rgba(99,102,241,0.25)',
+                  transition: 'background 120ms ease, color 120ms ease',
+                }}
+                onMouseEnter={(e) => { if (!isSaving && title.trim()) e.currentTarget.style.background = '#4F46E5'; }}
+                onMouseLeave={(e) => { if (!isSaving && title.trim()) e.currentTarget.style.background = '#6366F1'; }}
+              >
+                {isSaving ? (
+                  <><Loader2 size={14} strokeWidth={1.8} className="animate-spin" /> Speichert …</>
+                ) : (
+                  <><Save size={14} strokeWidth={1.8} /> Speichern</>
+                )}
               </button>
             </div>
           </div>

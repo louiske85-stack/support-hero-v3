@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Loader2, AlertCircle, CheckCircle, FileSpreadsheet, MessageSquareText, Table } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 import { useToast } from '@/components/ui/use-toast';
 
 const labelStyle = { fontSize: 11, fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 };
@@ -138,7 +138,7 @@ export default function WissenAddFormCSV({ onSuccess, onCancel }) {
           source_domain: 'CSV',
           is_active: true,
         }));
-        await base44.entities.KnowledgeSource.create({
+        await api.entities.KnowledgeSource.create({
           type: 'qna',
           name,
           status: 'Aktiv',
@@ -154,7 +154,7 @@ export default function WissenAddFormCSV({ onSuccess, onCancel }) {
           columns.forEach((col, i) => { obj[col] = row[i] || ''; });
           return obj;
         });
-        await base44.entities.KnowledgeSource.create({
+        await api.entities.KnowledgeSource.create({
           type: 'qna',
           name,
           status: 'Aktiv',

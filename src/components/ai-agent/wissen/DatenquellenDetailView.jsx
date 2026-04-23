@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { ArrowLeft, Search, RefreshCw, Loader2, Globe, Calendar, FileText, Layers, Plus, AlertCircle, MessageSquare } from 'lucide-react';
 import DetailSourceHeader from './DetailSourceHeader';
 import UnifiedFilterDropdown from './UnifiedFilterDropdown';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 import { TypeBadge, StatusBadge } from './DetailHeaderBadge';
 import DetailDomainChips from './DetailDomainChips';
 import DetailQaAccordionItem from './DetailQaAccordionItem';
@@ -48,7 +48,7 @@ function timeAgo(dateStr) {
   return `vor ${days} Tag${days > 1 ? 'en' : ''}`;
 }
 
-export default function DatenquellenDetailView({ source, onBack, onDelete }) {
+export default function DatenquellenDetailView({ source, onBack, onDelete, highlightQaIndex = null, onHighlightConsumed }) {
   const [dbSource, setDbSource] = useState(null);
   const [search, setSearch] = useState('');
   const [rescanning, setRescanning] = useState(false);
@@ -67,13 +67,13 @@ export default function DatenquellenDetailView({ source, onBack, onDelete }) {
   const sourceId = source._raw ? source._raw.id : source.id;
 
   const loadSource = useCallback(async () => {
-    const all = await base44.entities.KnowledgeSource.list('-created_date', 200);
+    const all = await api.entities.KnowledgeSource.list('-created_date', 200);
     const found = all.find(s => s.id === sourceId) || null;
     // Self-healing: if status is Fehler but we have QA pairs, fix to Aktiv
     if (found && found.status === 'Fehler' && (found.qa_pairs || []).length > 0) {
       found.status = 'Aktiv';
       found.error_message = '';
-      base44.entities.KnowledgeSource.update(found.id, { status: 'Aktiv', error_message: '' }).catch(() => {});
+      api.entities.KnowledgeSource.update(found.id, { status: 'Aktiv', error_message: '' }).catch(() => {});
     }
     setDbSource(found);
   }, [sourceId]);
@@ -84,12 +84,12 @@ export default function DatenquellenDetailView({ source, onBack, onDelete }) {
     if (!dbSource || !dbSource.url) return;
     setRescanning(true);
     setRescanProgress('');
-    await base44.entities.KnowledgeSource.update(dbSource.id, { status: 'Scannt...', qa_pairs: [], page_count: 0, scan_errors: [], error_message: '' });
+    await api.entities.KnowledgeSource.update(dbSource.id, { status: 'Scannt...', qa_pairs: [], page_count: 0, scan_errors: [], error_message: '' });
     setDbSource(prev => ({ ...prev, status: 'Scannt...', qa_pairs: [], page_count: 0 }));
 
     if (dbSource.scan_mode === 'full_crawl') {
       pollRef.current = setInterval(async () => {
-        const all = await base44.entities.KnowledgeSource.list('-created_date', 200);
+        const all = await api.entities.KnowledgeSource.list('-created_date', 200);
         const current = all.find(s => s.id === dbSource.id);
         if (current) {
           const pages = current.page_count || 0;
@@ -100,7 +100,7 @@ export default function DatenquellenDetailView({ source, onBack, onDelete }) {
     }
 
     try {
-      const resp = await base44.functions.invoke('scanWebsite', {
+      const resp = await api.functions.invoke('scanWebsite', {
         url: dbSource.url,
         mode: dbSource.scan_mode === 'full_crawl' ? 'full' : 'single',
         sourceId: dbSource.id,
@@ -115,7 +115,7 @@ export default function DatenquellenDetailView({ source, onBack, onDelete }) {
         const failedCount = result.failed_pages || 0;
         const totalCount = result.total_pages || 0;
         const failedInfo = failedCount > 0 ? `${totalCount - failedCount} von ${totalCount} Seiten wurden erfolgreich gescannt. ${failedCount} Seiten konnten nicht verarbeitet werden.` : '';
-        await base44.entities.KnowledgeSource.update(dbSource.id, {
+        await api.entities.KnowledgeSource.update(dbSource.id, {
           status: 'Aktiv', qa_pairs: cleanedPairs, page_count: result.page_count || 1,
           scanned_domains: result.scanned_domains || [],
           last_scanned_at: new Date().toISOString(),
@@ -125,19 +125,19 @@ export default function DatenquellenDetailView({ source, onBack, onDelete }) {
         });
       } else {
         const msg = friendlyErrorMsg(result?.error);
-        await base44.entities.KnowledgeSource.update(dbSource.id, { status: 'Fehler', error_message: msg, crawl_stats: result?.crawl_stats || {} });
+        await api.entities.KnowledgeSource.update(dbSource.id, { status: 'Fehler', error_message: msg, crawl_stats: result?.crawl_stats || {} });
       }
     } catch (err) {
       if (pollRef.current) clearInterval(pollRef.current);
       const msg = friendlyErrorMsg(err?.response?.data?.error || err?.message);
-      const current = await base44.entities.KnowledgeSource.list('-created_date', 200).then(all => all.find(s => s.id === dbSource.id)).catch(() => null);
+      const current = await api.entities.KnowledgeSource.list('-created_date', 200).then(all => all.find(s => s.id === dbSource.id)).catch(() => null);
       if (current && (current.qa_pairs || []).length > 0) {
-        await base44.entities.KnowledgeSource.update(dbSource.id, {
+        await api.entities.KnowledgeSource.update(dbSource.id, {
           status: 'Aktiv', last_scanned_at: new Date().toISOString(),
           error_message: 'Einige Seiten konnten nicht verarbeitet werden.',
         });
       } else {
-        await base44.entities.KnowledgeSource.update(dbSource.id, { status: 'Fehler', error_message: msg });
+        await api.entities.KnowledgeSource.update(dbSource.id, { status: 'Fehler', error_message: msg });
       }
     }
 
@@ -150,7 +150,7 @@ export default function DatenquellenDetailView({ source, onBack, onDelete }) {
     if (!dbSource || !dbSource.url) return;
     setRetrying(true);
     try {
-      const resp = await base44.functions.invoke('scanWebsite', {
+      const resp = await api.functions.invoke('scanWebsite', {
         url: dbSource.url,
         sourceId: dbSource.id,
         retryFailedOnly: true,
@@ -175,7 +175,7 @@ export default function DatenquellenDetailView({ source, onBack, onDelete }) {
     } else {
       pairs[editIdx] = qa;
     }
-    await base44.entities.KnowledgeSource.update(dbSource.id, { qa_pairs: pairs });
+    await api.entities.KnowledgeSource.update(dbSource.id, { qa_pairs: pairs });
     setEditIdx(null);
     loadSource();
   };
@@ -183,7 +183,7 @@ export default function DatenquellenDetailView({ source, onBack, onDelete }) {
   const handleDeleteQa = async () => {
     const pairs = [...(dbSource.qa_pairs || [])];
     pairs.splice(deleteIdx, 1);
-    await base44.entities.KnowledgeSource.update(dbSource.id, { qa_pairs: pairs });
+    await api.entities.KnowledgeSource.update(dbSource.id, { qa_pairs: pairs });
     setDeleteIdx(null);
     setCheckedQa({});
     loadSource();
@@ -192,7 +192,7 @@ export default function DatenquellenDetailView({ source, onBack, onDelete }) {
   const handleBulkDeleteQa = async () => {
     const pairs = (dbSource.qa_pairs || []).filter((_, i) => !checkedQa[i]);
     const deletedCount = (dbSource.qa_pairs || []).length - pairs.length;
-    await base44.entities.KnowledgeSource.update(dbSource.id, { qa_pairs: pairs });
+    await api.entities.KnowledgeSource.update(dbSource.id, { qa_pairs: pairs });
     setBulkDeleteOpen(false);
     setCheckedQa({});
     toast({ title: `${deletedCount} ${deletedCount === 1 ? 'Frage' : 'Fragen'} gelöscht` });
@@ -203,14 +203,14 @@ export default function DatenquellenDetailView({ source, onBack, onDelete }) {
     const pairs = [...(dbSource.qa_pairs || [])];
     const current = pairs[idx].is_active !== false;
     pairs[idx] = { ...pairs[idx], is_active: !current };
-    await base44.entities.KnowledgeSource.update(dbSource.id, { qa_pairs: pairs });
+    await api.entities.KnowledgeSource.update(dbSource.id, { qa_pairs: pairs });
     toast({ title: current ? 'Frage deaktiviert' : 'Frage aktiviert' });
     loadSource();
   };
 
   const handleBulkActivate = async () => {
     const pairs = (dbSource.qa_pairs || []).map((p, i) => checkedQa[i] ? { ...p, is_active: true } : p);
-    await base44.entities.KnowledgeSource.update(dbSource.id, { qa_pairs: pairs });
+    await api.entities.KnowledgeSource.update(dbSource.id, { qa_pairs: pairs });
     setCheckedQa({});
     toast({ title: 'Ausgewählte Fragen aktiviert' });
     loadSource();
@@ -218,14 +218,14 @@ export default function DatenquellenDetailView({ source, onBack, onDelete }) {
 
   const handleBulkDeactivate = async () => {
     const pairs = (dbSource.qa_pairs || []).map((p, i) => checkedQa[i] ? { ...p, is_active: false } : p);
-    await base44.entities.KnowledgeSource.update(dbSource.id, { qa_pairs: pairs });
+    await api.entities.KnowledgeSource.update(dbSource.id, { qa_pairs: pairs });
     setCheckedQa({});
     toast({ title: 'Ausgewählte Fragen deaktiviert' });
     loadSource();
   };
 
   const handleDeleteSource = async () => {
-    await base44.entities.KnowledgeSource.delete(dbSource.id);
+    await api.entities.KnowledgeSource.delete(dbSource.id);
     onBack();
   };
 
@@ -289,7 +289,7 @@ export default function DatenquellenDetailView({ source, onBack, onDelete }) {
           source={dbSource}
           onConvertToQa={async () => {
             // Convert fulltext to Q&A extraction
-            await base44.entities.KnowledgeSource.update(dbSource.id, {
+            await api.entities.KnowledgeSource.update(dbSource.id, {
               extraction_mode: 'qa_extraction',
               status: 'Scannt...',
             });
@@ -301,14 +301,14 @@ export default function DatenquellenDetailView({ source, onBack, onDelete }) {
                 toast({ title: 'Kein Text vorhanden für Q&A-Extraktion', variant: 'destructive' });
                 return;
               }
-              const { qa_pairs } = await base44.integrations.Core.ExtractQAFromText({ text, source: dbSource.name });
+              const { qa_pairs } = await api.integrations.Core.ExtractQAFromText({ text, source: dbSource.name });
               const finalPairs = (qa_pairs || []).map(p => ({
                 frage: (p.frage || '').trim(),
                 antwort: (p.antwort || '').trim(),
                 source_domain: 'PDF',
                 is_active: true,
               })).filter(p => p.frage && p.antwort);
-              await base44.entities.KnowledgeSource.update(dbSource.id, {
+              await api.entities.KnowledgeSource.update(dbSource.id, {
                 extraction_mode: 'qa_extraction',
                 qa_pairs: finalPairs,
                 status: 'Aktiv',
@@ -317,7 +317,7 @@ export default function DatenquellenDetailView({ source, onBack, onDelete }) {
               toast({ title: `${finalPairs.length} Q&A-Paare aus Volltext extrahiert` });
               await loadSource();
             } catch {
-              await base44.entities.KnowledgeSource.update(dbSource.id, { status: 'Fehler', extraction_mode: 'fulltext' });
+              await api.entities.KnowledgeSource.update(dbSource.id, { status: 'Fehler', extraction_mode: 'fulltext' });
               toast({ title: 'Fehler bei der Q&A-Extraktion', variant: 'destructive' });
               await loadSource();
             }
@@ -479,6 +479,8 @@ export default function DatenquellenDetailView({ source, onBack, onDelete }) {
                   checked={!!checkedQa[qa._idx]}
                   onCheck={idx => setCheckedQa(prev => ({ ...prev, [idx]: !prev[idx] }))}
                   onToggleActive={handleToggleActive}
+                  highlight={highlightQaIndex === qa._idx}
+                  onHighlightConsumed={onHighlightConsumed}
                 />
               ))}
 

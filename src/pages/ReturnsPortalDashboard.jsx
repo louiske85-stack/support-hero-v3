@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import ReturnsSubTabs from '@/components/returns/ReturnsSubTabs';
 import PortalPreviewContent from '@/components/returns-portal/PortalPreviewContent';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 import { toast } from 'sonner';
 import {
   Save, Upload, Eye, RefreshCw, ExternalLink, Maximize2,
@@ -15,7 +15,9 @@ import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useQuery } from '@tanstack/react-query';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useWorkspace } from '@/hooks/useWorkspace';
 
 const COLOR_PRESETS = [
   { id: 'indigo',  name: 'Indigo',   value: '#6366F1' },
@@ -52,6 +54,12 @@ const loadSettings = () => {
 const saveSettingsToStorage = (settings) => {
   try {
     localStorage.setItem(PORTAL_SETTINGS_KEY, JSON.stringify(settings));
+    // Andere Tabs im gleichen Browser bekommen automatisch das 'storage' event;
+    // für den gleichen Tab feuern wir ein custom event, damit Previews
+    // (z. B. in Kundenoptionen) ohne Reload live synchron bleiben.
+    try {
+      window.dispatchEvent(new CustomEvent('returns-portal:settings-updated'));
+    } catch {}
   } catch (e) {
     console.error('Failed to save portal settings:', e);
   }
@@ -106,6 +114,7 @@ function BgSwatch({ id, accent }) {
 
 export default function ReturnsPortalDashboard() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const savedSettings = loadSettings();
 
   // Portal läuft als Pfad auf der Shop-Domain
@@ -116,7 +125,7 @@ export default function ReturnsPortalDashboard() {
     queryKey: ['shopify-store-domains'],
     queryFn: async () => {
       try {
-        const accounts = await base44.entities.IntegrationAccount.filter({ provider: 'Shopify', status: 'Connected' });
+        const accounts = await api.entities.IntegrationAccount.filter({ provider: 'Shopify', status: 'Connected' });
         if (accounts?.length > 0) {
           const acc = accounts[0];
           const domains = [];
@@ -187,24 +196,18 @@ export default function ReturnsPortalDashboard() {
   const [windowEnabled, setWindowEnabled] = useState(savedSettings?.windowEnabled ?? true);
   const [windowDays, setWindowDays] = useState(savedSettings?.windowDays ?? 14);
   const [windowExceptions, setWindowExceptions] = useState(savedSettings?.windowExceptions ?? []);
+  // Basis-Datum für Retourenfenster — Default Zustelldatum (benötigt Carrier-Integration),
+  // Fallback auf Bestelldatum wenn kein Zustelldatum verfügbar
+  const [windowBaseDate, setWindowBaseDate] = useState(savedSettings?.windowBaseDate ?? 'delivery');
 
-  // Retourengründe aus den Kunden-Feld-Einstellungen ziehen
-  const wsQuery = useQuery({
-    queryKey: ['ws-returns-portal'],
-    queryFn: async () => {
-      try {
-        const me = await base44.auth.me();
-        const list = await base44.entities.Workspace.filter({ owner_email: me.email });
-        return list?.[0] || null;
-      } catch { return null; }
-    },
-  });
+  // Workspace aus dem zentralen Hook (auto-creates falls keiner existiert)
+  const wsQuery = useWorkspace();
   const settingsQuery = useQuery({
     queryKey: ['rps-for-portal', wsQuery.data?.id],
     enabled: !!wsQuery.data?.id,
     queryFn: async () => {
       try {
-        const list = await base44.entities.ReturnsPortalSettings.filter({ workspace_id: wsQuery.data.id });
+        const list = await api.entities.ReturnsPortalSettings.filter({ workspace_id: wsQuery.data.id });
         return list?.[0] || null;
       } catch { return null; }
     },
@@ -213,6 +216,26 @@ export default function ReturnsPortalDashboard() {
     // Fallback bis der User eigene Gründe konfiguriert hat
     'Gefällt nicht', 'Passt nicht / Falsche Größe', 'Qualität entspricht nicht', 'Defekt / beschädigt', 'Falscher Artikel geliefert',
   ];
+
+  // Optionen + Erstattungsformen aus der gleichen Entity wie in Kundenoptionen,
+  // damit beide Previews 100% konsistent bleiben.
+  const portalOptions = settingsQuery.data?.options || null;
+  const portalCreditOptions = settingsQuery.data?.credit_options || null;
+
+  // Wenn Kundenoptionen (oder eine andere Stelle) speichert, lebt die
+  // neue Version auch hier sofort — via globalem Event + Query-Refetch.
+  React.useEffect(() => {
+    const refresh = () => {
+      qc.invalidateQueries({ queryKey: ['rps-for-portal'] });
+    };
+    const onStorage = (e) => { if (e.key === PORTAL_SETTINGS_KEY) refresh(); };
+    window.addEventListener('returns-portal:settings-updated', refresh);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('returns-portal:settings-updated', refresh);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [qc]);
   const usedReasons = new Set(windowExceptions.map(e => e.reason).filter(Boolean));
   const availableReasons = configuredReasons.filter(r => !usedReasons.has(r));
 
@@ -268,13 +291,20 @@ export default function ReturnsPortalDashboard() {
 
   const handleSave = async () => {
     setIsSaving(true);
+    let uploadedLogoUrl = logoPreview;
+
     try {
-      let uploadedLogoUrl = logoPreview;
+      // Logo-Upload ist optional — fällt bei Fehler auf lokalen Preview zurück
       if (logoFile) {
-        const { file_url } = await base44.integrations.Core.UploadFile({ file: logoFile });
-        uploadedLogoUrl = file_url;
+        try {
+          const { file_url } = await api.integrations.Core.UploadFile({ file: logoFile });
+          uploadedLogoUrl = file_url;
+        } catch (uploadErr) {
+          console.warn('Logo-Upload fehlgeschlagen, Preview bleibt lokal:', uploadErr);
+        }
       }
-      saveSettingsToStorage({
+
+      const payload = {
         portalPath,
         shopDomain,
         selectedDomain: shopDomain,
@@ -288,14 +318,44 @@ export default function ReturnsPortalDashboard() {
         windowEnabled,
         windowDays,
         windowExceptions,
-      });
+        windowBaseDate,
+      };
+
+      // localStorage-Save mit Quota-Recovery — zu großer Hintergrund wird weggelassen
+      try {
+        localStorage.setItem(PORTAL_SETTINGS_KEY, JSON.stringify(payload));
+      } catch (storageErr) {
+        const isQuota =
+          storageErr?.name === 'QuotaExceededError' ||
+          storageErr?.code === 22 ||
+          /quota/i.test(storageErr?.message || '');
+        if (isQuota) {
+          try {
+            localStorage.setItem(
+              PORTAL_SETTINGS_KEY,
+              JSON.stringify({ ...payload, customBackground: null })
+            );
+            toast.warning('Hintergrundbild zu groß – andere Einstellungen gespeichert.');
+          } catch {
+            throw storageErr;
+          }
+        } else {
+          throw storageErr;
+        }
+      }
+
+      // Previews (z. B. in Kundenoptionen) im gleichen Tab informieren
+      try {
+        window.dispatchEvent(new CustomEvent('returns-portal:settings-updated'));
+      } catch {}
+
       setLogoPreview(uploadedLogoUrl);
       toast.success('Einstellungen gespeichert');
       setHasChanges(false);
       setLogoFile(null);
     } catch (error) {
       console.error('Save error:', error);
-      toast.error('Fehler beim Speichern');
+      toast.error(`Fehler beim Speichern: ${error?.message || 'Unbekannt'}`);
     } finally {
       setIsSaving(false);
     }
@@ -313,25 +373,35 @@ export default function ReturnsPortalDashboard() {
             Gestalte das Portal, über das deine Kunden Retouren anmelden — Branding, Hintergrund und rechtliche Links.
           </p>
         </div>
-        <Button
+        <button
+          type="button"
           onClick={handleSave}
           disabled={!hasChanges || isSaving}
-          className={`flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-medium transition-all ${
-            hasChanges
-              ? 'bg-[#6366F1] hover:bg-[#4F46E5] text-white shadow-sm'
-              : 'bg-slate-100 text-slate-400 cursor-not-allowed hover:bg-slate-100'
-          }`}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6,
+            height: 32, padding: '0 12px',
+            fontSize: 12, fontWeight: 500,
+            color: (!hasChanges || isSaving) ? '#94A3B8' : '#FFFFFF',
+            background: (!hasChanges || isSaving) ? '#F1F5F9' : '#6366F1',
+            border: 'none', borderRadius: 6,
+            cursor: (!hasChanges || isSaving) ? 'not-allowed' : 'pointer',
+            boxShadow: (!hasChanges || isSaving) ? 'none' : '0 1px 2px rgba(99,102,241,0.25)',
+            transition: 'background 120ms ease, color 120ms ease',
+            flexShrink: 0,
+          }}
+          onMouseEnter={(e) => { if (hasChanges && !isSaving) e.currentTarget.style.background = '#4F46E5'; }}
+          onMouseLeave={(e) => { if (hasChanges && !isSaving) e.currentTarget.style.background = '#6366F1'; }}
         >
           {isSaving ? (
             <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" /> Speichert…
+              <Loader2 size={14} strokeWidth={1.8} className="animate-spin" /> Speichert …
             </>
           ) : (
             <>
-              <Save className="w-3.5 h-3.5" /> Änderungen speichern
+              <Save size={14} strokeWidth={1.8} /> Speichern
             </>
           )}
-        </Button>
+        </button>
       </div>
 
       {/* Tabs */}
@@ -609,13 +679,13 @@ export default function ReturnsPortalDashboard() {
               />
             </div>
             <div className={`bg-white rounded-xl border border-[#E2E8F0] p-4 transition-opacity ${windowEnabled ? '' : 'opacity-50 pointer-events-none'}`}>
-              {/* Widerrufsfrist */}
+              {/* Widerrufsfrist — alles in einer Zeile: Input + „Tage ab" + Radios */}
               <div>
                 <div className="flex items-baseline justify-between mb-1.5">
                   <label className="text-[11px] font-medium text-[#64748B]">Widerrufsfrist</label>
                   <span className="text-[10px] text-[#94A3B8]">§ 355 BGB · 14 Tage empfohlen</span>
                 </div>
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-3 flex-wrap">
                   <input
                     type="text"
                     inputMode="numeric"
@@ -628,10 +698,41 @@ export default function ReturnsPortalDashboard() {
                     }}
                     className="w-[72px] h-9 px-0 rounded-md border border-[#E2E8F0] bg-white text-[14px] font-semibold text-[#1A1F36] outline-none focus:border-[#94A3B8] focus:ring-[3px] focus:ring-[#F1F5F9] tabular-nums text-center"
                   />
-                  <span className="text-[13px] text-[#64748B]">
-                    Tage ab <span className="text-[#1A1F36] font-medium">Zustelldatum</span>
-                  </span>
+                  <span className="text-[13px] text-[#64748B]">Tage ab</span>
+                  <div
+                    role="radiogroup"
+                    aria-label="Basis-Datum für Retourenfenster"
+                    className="inline-flex items-center p-[3px] bg-[#F1F5F9] rounded-md"
+                  >
+                    {[
+                      { value: 'delivery', label: 'Zustelldatum' },
+                      { value: 'order',    label: 'Bestelldatum' },
+                    ].map((opt) => {
+                      const selected = windowBaseDate === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => { setWindowBaseDate(opt.value); markChanged(); }}
+                          className={`h-[26px] px-3 text-[12.5px] rounded-[5px] transition-all ${
+                            selected
+                              ? 'bg-white text-[#1A1F36] font-medium shadow-[0_1px_2px_rgba(15,23,42,0.06)]'
+                              : 'text-[#64748B] font-normal hover:text-[#1A1F36]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+                {windowBaseDate === 'delivery' && (
+                  <p className="text-[11px] text-[#94A3B8] mt-2 leading-relaxed">
+                    Benötigt Carrier-Integration in Shopify. Fallback auf Bestelldatum, wenn kein Zustelldatum verfügbar.
+                  </p>
+                )}
               </div>
 
               {/* Ausnahmen */}
@@ -830,9 +931,9 @@ export default function ReturnsPortalDashboard() {
                         <div className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
                         <div className="w-2.5 h-2.5 rounded-full bg-[#27C93F]" />
                       </div>
-                      <div className="flex-1 bg-white rounded-md px-2.5 h-6 flex items-center gap-1.5 ml-2 border border-slate-200">
-                        <Lock className="w-3 h-3 text-emerald-600 flex-shrink-0" />
-                        <span className="text-[11px] text-slate-600 flex-1 truncate font-medium">
+                      <div className="relative flex-1 bg-white rounded-md h-6 flex items-center justify-center ml-2 border border-slate-200 px-7 overflow-hidden">
+                        <Lock className="w-3 h-3 text-emerald-600 absolute left-2 top-1/2 -translate-y-1/2" />
+                        <span className="text-[11px] text-slate-600 font-medium truncate text-center max-w-full">
                           {subdomain}
                         </span>
                       </div>
@@ -849,6 +950,9 @@ export default function ReturnsPortalDashboard() {
                         impressum={impressum}
                         datenschutz={datenschutz}
                         widerruf={widerruf}
+                        options={portalOptions}
+                        creditOptions={portalCreditOptions}
+                        demoMode
                         isMobile={false}
                       />
                     </div>
@@ -873,14 +977,16 @@ export default function ReturnsPortalDashboard() {
 
                     {/* URL Bar */}
                     <div className="absolute top-11 left-0 right-0 px-3 pt-1 pb-2 z-20 bg-slate-50/90 backdrop-blur-md border-b border-slate-200">
-                      <div className="bg-white rounded-lg px-2.5 h-7 flex items-center gap-1.5 border border-slate-200">
-                        {logoPreview ? (
-                          <img src={logoPreview} alt="Favicon" className="w-3 h-3 object-contain flex-shrink-0" />
-                        ) : (
-                          <Globe className="w-3 h-3 text-slate-400 flex-shrink-0" />
-                        )}
-                        <span className="text-[11px] text-slate-600 flex-1 truncate">{subdomain}</span>
-                        <RotateCw className="w-3 h-3 text-slate-400 flex-shrink-0" />
+                      <div className="relative bg-white rounded-lg h-7 flex items-center justify-center border border-slate-200 px-8 overflow-hidden">
+                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 flex items-center">
+                          {logoPreview ? (
+                            <img src={logoPreview} alt="Favicon" className="w-3 h-3 object-contain" />
+                          ) : (
+                            <Globe className="w-3 h-3 text-slate-400" />
+                          )}
+                        </span>
+                        <span className="text-[11px] text-slate-600 truncate text-center max-w-full">{subdomain}</span>
+                        <RotateCw className="w-3 h-3 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2" />
                       </div>
                     </div>
 
@@ -897,6 +1003,9 @@ export default function ReturnsPortalDashboard() {
                         impressum={impressum}
                         datenschutz={datenschutz}
                         widerruf={widerruf}
+                        options={portalOptions}
+                        creditOptions={portalCreditOptions}
+                        demoMode
                         isMobile={true}
                       />
                     </div>
@@ -934,6 +1043,9 @@ export default function ReturnsPortalDashboard() {
               impressum={impressum}
               datenschutz={datenschutz}
               widerruf={widerruf}
+              options={portalOptions}
+              creditOptions={portalCreditOptions}
+              demoMode
               isMobile={false}
             />
           </div>

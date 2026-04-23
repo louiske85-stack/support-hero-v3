@@ -111,11 +111,11 @@ export const ACTIONS = {
 export const NODE_META = {
   // Triggers
   usecase_detected:  { kind: 'trigger', Icon: Zap,           color: '#0F172A', bg: '#0F172A',  text: '#FFFFFF' },
-  tracking_event:    { kind: 'trigger', Icon: Truck,         color: '#0F172A', bg: '#0F172A',  text: '#FFFFFF' },
-  sla_breach:        { kind: 'trigger', Icon: AlertTriangle, color: '#0F172A', bg: '#0F172A',  text: '#FFFFFF' },
-  package_stuck:     { kind: 'trigger', Icon: Clock,         color: '#0F172A', bg: '#0F172A',  text: '#FFFFFF' },
-  order_created:     { kind: 'trigger', Icon: ShoppingBag,   color: '#0F172A', bg: '#0F172A',  text: '#FFFFFF' },
-  order_fulfilled:   { kind: 'trigger', Icon: Truck,         color: '#0F172A', bg: '#0F172A',  text: '#FFFFFF' },
+  tracking_event:    { kind: 'trigger', Icon: Truck,         color: '#0F172A', bg: '#0F172A',  text: '#FFFFFF', logo: '/logos/integrations/shopify.png' },
+  sla_breach:        { kind: 'trigger', Icon: AlertTriangle, color: '#0F172A', bg: '#0F172A',  text: '#FFFFFF', logo: '/logos/integrations/shopify.png' },
+  package_stuck:     { kind: 'trigger', Icon: Clock,         color: '#0F172A', bg: '#0F172A',  text: '#FFFFFF', logo: '/logos/integrations/shopify.png' },
+  order_created:     { kind: 'trigger', Icon: ShoppingBag,   color: '#0F172A', bg: '#0F172A',  text: '#FFFFFF', logo: '/logos/integrations/shopify.png' },
+  order_fulfilled:   { kind: 'trigger', Icon: Truck,         color: '#0F172A', bg: '#0F172A',  text: '#FFFFFF', logo: '/logos/integrations/shopify.png' },
   customer_reply:    { kind: 'trigger', Icon: Mail,          color: '#0F172A', bg: '#0F172A',  text: '#FFFFFF' },
   customer_keyword:  { kind: 'trigger', Icon: MessageCircle, color: '#0F172A', bg: '#0F172A',  text: '#FFFFFF' },
   no_reply:          { kind: 'trigger', Icon: Clock,         color: '#0F172A', bg: '#0F172A',  text: '#FFFFFF' },
@@ -129,6 +129,7 @@ export const NODE_META = {
   use_case:          { kind: 'cond',    Icon: Zap,           color: '#B45309', bg: '#FEF3C7',  text: '#0F172A' },
   // Actions
   klaviyo_mail:      { kind: 'action',  Icon: Mail,          color: '#0F172A', bg: '#FFFFFF',  text: '#0F172A', logo: '/logos/integrations/klaviyo.png' },
+  gmail_send:        { kind: 'action',  Icon: Mail,          color: '#0F172A', bg: '#FFFFFF',  text: '#0F172A', logo: '/logos/channels/gmail.webp' },
   whatsapp_customer: { kind: 'action',  Icon: MessageCircle, color: '#25D366', bg: '#FFFFFF',  text: '#0F172A', logo: '/logos/channels/whatsapp.webp' },
   whatsapp_supplier: { kind: 'action',  Icon: MessageCircle, color: '#25D366', bg: '#FFFFFF',  text: '#0F172A', logo: '/logos/channels/whatsapp.webp' },
   shopify_draft:     { kind: 'action',  Icon: ShoppingBag,   color: '#96BF48', bg: '#FFFFFF',  text: '#0F172A', logo: '/logos/integrations/shopify.png' },

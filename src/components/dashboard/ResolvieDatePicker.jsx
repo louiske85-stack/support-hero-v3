@@ -212,8 +212,9 @@ export default function ResolvieDatePicker({ value, onChange, clearValue, clearL
         onClick={() => setOpen(v => !v)}
         style={{
           display: 'flex', alignItems: 'center', gap: 7,
+          height: 36,
           background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: 8,
-          padding: '6px 10px 6px 14px', fontSize: 13, fontWeight: 500, color: '#374151',
+          padding: '0 10px 0 14px', fontSize: 13, fontWeight: 500, color: '#374151',
           cursor: 'pointer', transition: 'background 0.1s',
         }}
         onMouseEnter={e => e.currentTarget.style.background = '#F9FAFB'}

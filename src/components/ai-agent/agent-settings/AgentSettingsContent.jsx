@@ -1,17 +1,21 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 import { toast } from 'sonner';
-import { Check, Loader2 } from 'lucide-react';
+import { Check, Loader2, Save, ArrowLeft } from 'lucide-react';
 import AgentGeneralTab from './AgentGeneralTab';
 import AgentFunctionsTab from './AgentFunctionsTab';
+import AgentResolutionTab from './AgentResolutionTab';
+import AgentEscalationTab from './AgentEscalationTab';
 import AgentSLATab from './AgentSLATab';
 import { diffSettings, buildChangeMessage } from './settingsLabels';
 
-const TABS = [
-  { key: 'general', label: 'Allgemein' },
-  { key: 'functions', label: 'Funktionen' },
-  { key: 'sla', label: 'SLA & Priorität' },
-];
+// Sub-Bereiche — nur über die Karten in „Allgemein" erreichbar.
+const SUB_SECTIONS = {
+  functions:  'Fähigkeiten',
+  escalation: 'Eskalation',
+  resolution: 'Ticket-Schließung',
+  sla:        'SLA & Priorität',
+};
 
 export default function AgentSettingsContent() {
   const [activeTab, setActiveTab] = useState('general');
@@ -24,9 +28,9 @@ export default function AgentSettingsContent() {
   useEffect(() => {
     (async () => {
       try {
-        const user = await base44.auth.me();
+        const user = await api.auth.me();
         if (!user) return;
-        const settings = await base44.entities.GlobalSettings.filter({ created_by: user.email });
+        const settings = await api.entities.GlobalSettings.filter({ created_by: user.email });
         if (settings.length > 0) {
           setSettingsId(settings[0].id);
           const loaded = settings[0].autopilot_settings || {};
@@ -42,7 +46,6 @@ export default function AgentSettingsContent() {
   const isDirty = JSON.stringify(config) !== JSON.stringify(savedConfig);
 
   const handleChange = useCallback((newConfig, explicit) => {
-    // Accumulate change descriptors for toast messaging on save
     setConfig(prev => {
       if (explicit) {
         const merged = [...pendingChangesRef.current];
@@ -68,20 +71,26 @@ export default function AgentSettingsContent() {
     if (!isDirty || isSaving) return;
     setIsSaving(true);
     try {
-      if (settingsId) {
-        await base44.entities.GlobalSettings.update(settingsId, { autopilot_settings: config });
-      } else {
-        const user = await base44.auth.me();
-        const created = await base44.entities.GlobalSettings.create({ created_by: user?.email, autopilot_settings: config });
-        if (created?.id) setSettingsId(created.id);
+      try {
+        if (settingsId) {
+          await api.entities.GlobalSettings.update(settingsId, { autopilot_settings: config });
+        } else {
+          const user = await api.auth.me();
+          const created = await api.entities.GlobalSettings.create({ created_by: user?.email, autopilot_settings: config });
+          if (created?.id) setSettingsId(created.id);
+        }
+      } catch (backendError) {
+        console.warn('[AgentSettings] Backend-Save fehlgeschlagen:', backendError?.message || backendError);
+        toast.error('Einstellungen konnten nicht gespeichert werden', {
+          description: backendError?.message || 'Backend nicht erreichbar — versuche es später erneut.',
+        });
+        return;
       }
       setSavedConfig(config);
       const msg = buildChangeMessage(pendingChangesRef.current);
       if (msg) toast.success(msg.title, { description: msg.description });
       else toast.success('Einstellungen gespeichert');
       pendingChangesRef.current = [];
-    } catch (e) {
-      toast.error('Speichern fehlgeschlagen', { description: e?.message || 'Bitte versuche es erneut.' });
     } finally {
       setIsSaving(false);
     }
@@ -102,71 +111,76 @@ export default function AgentSettingsContent() {
         <p className="text-[13px] text-muted-foreground mt-1">Konfiguriere Persönlichkeit, Antwortverhalten und Servicezeiten deines KI-Agenten.</p>
       </div>
 
-      {/* Tabs + Save button on the same row */}
-      <div style={{
-        display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between',
-        borderBottom: '1px solid #E5E7EB', marginBottom: 32, gap: 16,
-      }}>
-        <div style={{ display: 'flex', gap: 4 }}>
-          {TABS.map(tab => {
-            const isActive = activeTab === tab.key;
-            return (
-              <button key={tab.key} onClick={() => setActiveTab(tab.key)}
-                style={{
-                  position: 'relative', padding: '10px 16px', fontSize: 14,
-                  fontWeight: isActive ? 600 : 500,
-                  color: isActive ? '#0F172A' : '#64748B',
-                  background: 'transparent', border: 'none', cursor: 'pointer',
-                  transition: 'color 120ms',
-                }}>
-                {tab.label}
-                {isActive && (
-                  <span style={{
-                    position: 'absolute', bottom: -1, left: 12, right: 12, height: 2,
-                    background: '#6366F1', borderRadius: 2,
-                  }} />
-                )}
-              </button>
-            );
-          })}
+      {/* Save-Button oben rechts — nur sichtbar wenn unsaved */}
+      {(isDirty || isSaving) && (
+        <div style={{
+          display: 'flex', justifyContent: 'flex-end',
+          marginBottom: 14,
+        }}>
+          <SaveButton isDirty={isDirty} isSaving={isSaving} onClick={handleSave} />
         </div>
+      )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBottom: 8 }}>
-          {(isDirty || isSaving) && (
-            <SaveButton isDirty={isDirty} isSaving={isSaving} onClick={handleSave} />
-          )}
+      {/* Zurück-Breadcrumb bei Sub-Sektionen (die nicht in der Tab-Leiste stehen) */}
+      {SUB_SECTIONS[activeTab] && (
+        <div style={{ marginBottom: 14, marginTop: -8 }}>
+          <button
+            type="button"
+            onClick={() => setActiveTab('general')}
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              height: 26, padding: '0 8px 0 4px',
+              background: 'transparent', border: 'none', cursor: 'pointer',
+              borderRadius: 5, marginLeft: -4,
+              fontSize: 12, fontWeight: 500, color: '#64748B',
+              letterSpacing: '-0.005em',
+              transition: 'background 100ms, color 100ms',
+            }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = '#F1F5F9'; e.currentTarget.style.color = '#1E293B'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#64748B'; }}
+          >
+            <ArrowLeft size={13} strokeWidth={1.8} />
+            Allgemein
+          </button>
         </div>
-      </div>
+      )}
 
-      {activeTab === 'general' && <AgentGeneralTab config={config} onChange={handleChange} />}
+      {activeTab === 'general' && <AgentGeneralTab config={config} onChange={handleChange} onSwitchTab={setActiveTab} />}
       {activeTab === 'functions' && <AgentFunctionsTab config={config} onChange={handleChange} />}
+      {activeTab === 'escalation' && <AgentEscalationTab config={config} onChange={handleChange} />}
+      {activeTab === 'resolution' && <AgentResolutionTab config={config} onChange={handleChange} />}
       {activeTab === 'sla' && <AgentSLATab config={config} onChange={handleChange} />}
     </div>
   );
 }
 
 function SaveButton({ isDirty, isSaving, onClick }) {
+  const disabled = isSaving || !isDirty;
   return (
     <button
+      type="button"
       onClick={onClick}
-      disabled={isSaving}
+      disabled={disabled}
       style={{
-        display: 'inline-flex', alignItems: 'center', gap: 7,
-        padding: '8px 18px', fontSize: 13, fontWeight: 600,
-        borderRadius: 8, border: 'none',
-        background: '#6366F1',
-        color: '#FFFFFF',
-        cursor: isSaving ? 'wait' : 'pointer',
-        transition: 'background 120ms',
-        opacity: isSaving ? 0.8 : 1,
+        display: 'inline-flex', alignItems: 'center', gap: 6,
+        height: 32, padding: '0 12px',
+        fontSize: 12, fontWeight: 500,
+        color: disabled ? '#94A3B8' : '#FFFFFF',
+        background: disabled ? '#F1F5F9' : '#6366F1',
+        border: 'none', borderRadius: 6,
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        boxShadow: disabled ? 'none' : '0 1px 2px rgba(99,102,241,0.25)',
+        transition: 'background 120ms ease, color 120ms ease',
+        flexShrink: 0,
       }}
-      onMouseEnter={e => { if (!isSaving) e.currentTarget.style.background = '#4F46E5'; }}
-      onMouseLeave={e => { if (!isSaving) e.currentTarget.style.background = '#6366F1'; }}
+      onMouseEnter={e => { if (!disabled) e.currentTarget.style.background = '#4F46E5'; }}
+      onMouseLeave={e => { if (!disabled) e.currentTarget.style.background = '#6366F1'; }}
     >
-      {isSaving
-        ? <><Loader2 size={14} className="animate-spin" /> Speichert…</>
-        : <>Speichern</>
-      }
+      {isSaving ? (
+        <><Loader2 size={14} strokeWidth={1.8} className="animate-spin" /> Speichert …</>
+      ) : (
+        <><Save size={14} strokeWidth={1.8} /> Speichern</>
+      )}
     </button>
   );
 }

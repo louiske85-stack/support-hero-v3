@@ -1,13 +1,40 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ChevronDown, ChevronRight, Pencil, Trash2, Eye, EyeOff } from 'lucide-react';
 
-export default function DetailQaAccordionItem({ qa, index, onEdit, onDelete, showDomain, checked, onCheck, onToggleActive }) {
+export default function DetailQaAccordionItem({ qa, index, onEdit, onDelete, showDomain, checked, onCheck, onToggleActive, highlight = false, onHighlightConsumed }) {
   const isInactive = qa.is_active === false;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(highlight);
   const [hov, setHov] = useState(false);
+  const [flash, setFlash] = useState(highlight);
+  const rowRef = useRef(null);
+
+  // Scroll into view + Flash-Animation bei Highlight (z. B. aus Test-Tab-Link)
+  useEffect(() => {
+    if (!highlight) return;
+    setOpen(true);
+    setFlash(true);
+    const t1 = setTimeout(() => {
+      try { rowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch {}
+    }, 60);
+    const t2 = setTimeout(() => {
+      setFlash(false);
+      onHighlightConsumed && onHighlightConsumed();
+    }, 2400);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlight]);
+
+  const highlightBg = flash ? 'rgba(99,102,241,0.08)' : 'transparent';
 
   return (
-    <div style={{ borderBottom: '1px solid #E2E8F0' }}>
+    <div
+      ref={rowRef}
+      style={{
+        borderBottom: '1px solid #E2E8F0',
+        borderLeft: flash ? '2px solid #6366F1' : '2px solid transparent',
+        transition: 'border-left-color 600ms ease, background 600ms ease',
+      }}
+    >
       {/* Row */}
       <div
         onClick={() => setOpen(!open)}
@@ -17,8 +44,8 @@ export default function DetailQaAccordionItem({ qa, index, onEdit, onDelete, sho
           display: 'flex', alignItems: 'center',
           padding: '16px 20px',
           cursor: 'pointer',
-          background: checked ? '#F8F7FF' : hov ? '#F8FAFC' : 'transparent',
-          transition: 'background 120ms',
+          background: checked ? '#F8F7FF' : hov ? '#F8FAFC' : highlightBg,
+          transition: 'background 600ms ease',
           opacity: isInactive ? 0.55 : 1,
         }}
       >
@@ -65,12 +92,12 @@ export default function DetailQaAccordionItem({ qa, index, onEdit, onDelete, sho
           </span>
         )}
 
-        {/* Action icons — only on hover */}
+        {/* Action icons — on hover oder wenn die Zeile offen/markiert ist */}
         <div style={{
           display: 'flex', gap: 2, flexShrink: 0,
-          opacity: hov ? 1 : 0,
+          opacity: (hov || open) ? 1 : 0,
           transition: 'opacity 120ms',
-          pointerEvents: hov ? 'auto' : 'none',
+          pointerEvents: (hov || open) ? 'auto' : 'none',
         }}>
           <button
             onClick={e => { e.stopPropagation(); onToggleActive && onToggleActive(index); }}

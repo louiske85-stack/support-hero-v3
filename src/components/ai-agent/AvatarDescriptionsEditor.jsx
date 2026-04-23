@@ -1,4 +1,6 @@
 import React from "react";
+import { Save } from "lucide-react";
+import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -60,16 +62,32 @@ export default function AvatarDescriptionsEditor({ avatarDescriptions = {}, setA
             />
             <DialogFooter>
               <Button variant="ghost" onClick={() => setOpenFor(null)}>Abbrechen</Button>
-              <Button
+              <button
+                type="button"
                 onClick={() => {
                   if (openFor) {
                     handleChange(openFor, draft);
+                    toast.success('Beschreibung gespeichert');
                   }
                   setOpenFor(null);
                 }}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 6,
+                  height: 32, padding: '0 12px',
+                  fontSize: 12, fontWeight: 500,
+                  color: '#FFFFFF',
+                  background: '#6366F1',
+                  border: 'none', borderRadius: 6,
+                  cursor: 'pointer',
+                  boxShadow: '0 1px 2px rgba(99,102,241,0.25)',
+                  transition: 'background 120ms ease',
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = '#4F46E5')}
+                onMouseLeave={(e) => (e.currentTarget.style.background = '#6366F1')}
               >
+                <Save size={14} strokeWidth={1.8} />
                 Speichern
-              </Button>
+              </button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

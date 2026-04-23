@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -28,10 +28,16 @@ export default function RetourenAnmeldungPage() {
   useEffect(() => {
     const loadWorkspace = async () => {
       try {
-        const user = await base44.auth.me();
-        const workspaces = await base44.entities.Workspace.filter({ owner_email: user.email });
+        const user = await api.auth.me();
+        const workspaces = await api.entities.Workspace.filter({ owner_email: user.email });
         if (workspaces.length > 0) {
           setWorkspaceId(workspaces[0].id);
+        } else {
+          const created = await api.entities.Workspace.create({
+            owner_email: user.email,
+            name: user.full_name || 'Mein Workspace',
+          });
+          setWorkspaceId(created.id);
         }
       } catch (error) {
         console.error('Error loading workspace:', error);
@@ -42,11 +48,12 @@ export default function RetourenAnmeldungPage() {
 
   const createMutation = useMutation({
     mutationFn: async (data) => {
+      if (!workspaceId) throw new Error('Workspace nicht verfügbar — bitte Seite neu laden');
       // Get next refund number
-      const existingReturns = await base44.entities.ReturnsSheet.filter({ workspace_id: workspaceId });
+      const existingReturns = await api.entities.ReturnsSheet.filter({ workspace_id: workspaceId });
       const nextRefundNumber = existingReturns.length + 1;
 
-      return await base44.entities.ReturnsSheet.create({
+      return await api.entities.ReturnsSheet.create({
         workspace_id: workspaceId,
         refund_number: nextRefundNumber,
         ...data,

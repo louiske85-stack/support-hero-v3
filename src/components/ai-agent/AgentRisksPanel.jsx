@@ -55,28 +55,10 @@ const RiskCard = ({ severity, title, description, action, status, onAction }) =>
   );
 };
 
-const defaultRisks = [
-  {
-    severity: "high",
-    title: "2 SOPs ohne Konfidenz",
-    description: "Diese SOPs brauchen mehr Training",
-    action: "Jetzt prüfen"
-  },
-  {
-    severity: "high",
-    title: "Lieferverzögerung > 7T",
-    description: "Keine SOP definiert",
-    action: "SOP erstellen"
-  },
-  {
-    severity: "medium",
-    title: "Dispute-Keywords",
-    description: "Immer eskalieren (aktiv)",
-    status: "Aktiv"
-  }
-];
+export default function AgentRisksPanel({ risks, onRiskAction }) {
+  const list = Array.isArray(risks) ? risks : [];
+  const isEmpty = list.length === 0;
 
-export default function AgentRisksPanel({ risks = defaultRisks, onRiskAction }) {
   return (
     <Card className="border-slate-200 shadow-sm rounded-xl h-full">
       <CardContent className="p-6">
@@ -84,20 +66,30 @@ export default function AgentRisksPanel({ risks = defaultRisks, onRiskAction }) 
           <AlertCircle className="w-5 h-5 text-slate-400" />
           <h3 className="font-semibold text-slate-900">Risiken & Lücken</h3>
         </div>
-        
-        <div className="space-y-4">
-          {risks.map((risk, idx) => (
-            <RiskCard
-              key={idx}
-              severity={risk.severity}
-              title={risk.title}
-              description={risk.description}
-              action={risk.action}
-              status={risk.status}
-              onAction={() => onRiskAction?.(risk)}
-            />
-          ))}
-        </div>
+
+        {isEmpty ? (
+          <div className="py-10 text-center">
+            <CheckCircle className="w-8 h-8 text-green-400 mx-auto mb-3" />
+            <p className="text-sm text-slate-500">Keine Risiken erkannt</p>
+            <p className="text-xs text-slate-400 mt-1">
+              Die Analyse meldet hier offene SOP-Lücken, schwache Konfidenz und ungeklärte Kategorien.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {list.map((risk, idx) => (
+              <RiskCard
+                key={idx}
+                severity={risk.severity}
+                title={risk.title}
+                description={risk.description}
+                action={risk.action}
+                status={risk.status}
+                onAction={() => onRiskAction?.(risk)}
+              />
+            ))}
+          </div>
+        )}
       </CardContent>
     </Card>
   );

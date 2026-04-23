@@ -1,23 +1,17 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { base44 } from "@/api/base44Client";
+import api from "@/api/apiClient";
 import PortalPreviewHeader from "./PortalPreviewHeader.jsx";
 import PortalPreviewMock from "./PortalPreviewMock.jsx";
+import { useWorkspace } from "@/hooks/useWorkspace";
 
 export default function PortalPreviewPanel({ optimisticSettings }) {
-  const wsQuery = useQuery({
-    queryKey: ['workspace'],
-    queryFn: async () => {
-      const me = await base44.auth.me();
-      const w = await base44.entities.Workspace.filter({ owner_email: me.email });
-      return w[0] || await base44.entities.Workspace.create({ owner_email: me.email, name: me.full_name || me.email });
-    }
-  });
+  const wsQuery = useWorkspace();
   const settings = useQuery({
     queryKey: ['rps', wsQuery.data?.id],
     enabled: !!wsQuery.data?.id,
     queryFn: async () => {
-      const rows = await base44.entities.ReturnsPortalSettings.filter({ workspace_id: wsQuery.data.id });
+      const rows = await api.entities.ReturnsPortalSettings.filter({ workspace_id: wsQuery.data.id });
       return rows[0] || null;
     }
   });

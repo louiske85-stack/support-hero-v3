@@ -12,9 +12,9 @@ const STANDARD_OPTIONS = [
 export function RadioDot({ selected }) {
   return (
     <span style={{
-      width: 16, height: 16, borderRadius: '50%',
-      border: selected ? '4.5px solid #645CFF' : '1.5px solid #CBD5E1',
-      background: '#FFF', flexShrink: 0, transition: 'border 120ms',
+      width: 15, height: 15, borderRadius: '50%',
+      border: selected ? '4px solid #6366F1' : '1.5px solid #CBD5E1',
+      background: '#FFFFFF', flexShrink: 0, transition: 'border 120ms',
       boxSizing: 'border-box',
     }} />
   );
@@ -25,22 +25,22 @@ function Row({ label, desc, preview, selected, onClick, isLast }) {
   return (
     <button type="button" onClick={onClick} onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
       style={{
-        display: 'flex', alignItems: 'center', gap: 16, width: '100%', textAlign: 'left',
-        padding: '14px 16px',
+        display: 'flex', alignItems: 'center', gap: 14, width: '100%', textAlign: 'left',
+        padding: '12px 16px',
         borderBottom: isLast ? 'none' : '1px solid #F1F5F9',
-        background: selected ? '#F8FAFC' : (hov ? '#FAFBFC' : '#FFF'),
+        background: selected ? '#F8FAFC' : (hov ? '#FAFBFC' : '#FFFFFF'),
         cursor: 'pointer', border: 'none',
         transition: 'background 120ms',
       }}>
       <RadioDot selected={selected} />
-      <div style={{ minWidth: 0, flex: '0 0 auto', width: 260 }}>
-        <div style={{ fontSize: 14, fontWeight: selected ? 600 : 500, color: '#0F172A' }}>{label}</div>
-        <div style={{ fontSize: 13, color: '#94A3B8', marginTop: 2 }}>{desc}</div>
+      <div style={{ minWidth: 0, flex: '0 0 auto', width: 240 }}>
+        <div style={{ fontSize: 13, fontWeight: selected ? 600 : 500, color: '#1E293B', lineHeight: 1.4 }}>{label}</div>
+        <div style={{ fontSize: 12.5, color: '#64748B', marginTop: 2, lineHeight: 1.45 }}>{desc}</div>
       </div>
       {selected && preview && (
         <div style={{
-          flex: 1, minWidth: 0, fontSize: 13, color: '#475569',
-          paddingLeft: 16, borderLeft: '1px solid #E2E8F0',
+          flex: 1, minWidth: 0, fontSize: 12.5, color: '#475569',
+          paddingLeft: 14, borderLeft: '1px solid #F1F5F9',
           overflow: 'hidden', textOverflow: 'ellipsis',
           display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
           whiteSpace: 'normal', lineHeight: 1.55,

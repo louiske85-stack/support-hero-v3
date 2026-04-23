@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BookOpen, ArrowRight, FileText, HelpCircle } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 import { useNavigate } from 'react-router-dom';
 
 const card = { background: '#FFF', border: '1px solid #E2E8F0', borderRadius: 8, padding: '24px', marginBottom: 16 };
@@ -13,8 +13,8 @@ export default function AgentKnowledgeTab() {
   useEffect(() => {
     (async () => {
       const [sources, products] = await Promise.all([
-        base44.entities.KnowledgeSource.filter({ status: 'Aktiv' }),
-        base44.entities.ShopifyProduct.filter({ deleted_in_shopify: false }),
+        api.entities.KnowledgeSource.filter({ status: 'Aktiv' }),
+        api.entities.ShopifyProduct.filter({ deleted_in_shopify: false }),
       ]);
       const totalQa = sources.reduce((sum, s) => sum + (s.qa_pairs?.length || 0), 0);
       setStats({ sources: sources.length, qaPairs: totalQa, products: products.length });

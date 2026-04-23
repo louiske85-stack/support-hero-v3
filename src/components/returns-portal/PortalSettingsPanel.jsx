@@ -1,8 +1,10 @@
 import React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { base44 } from "@/api/base44Client";
+import api from "@/api/apiClient";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useWorkspace } from "@/hooks/useWorkspace";
 
 const Section = ({ title, subtitle, children, first }) => (
   <div className={first ? "" : "border-t border-slate-200 pt-5 mt-5"}>
@@ -24,14 +26,11 @@ const defaults = {
 
 export default function PortalSettingsPanel({ value, onChange }) {
   const qc = useQueryClient();
-  const wsQuery = useQuery({
-    queryKey:['workspace'],
-    queryFn: async()=>{ const me=await base44.auth.me(); const w=await base44.entities.Workspace.filter({owner_email:me.email}); return w[0] || await base44.entities.Workspace.create({owner_email:me.email, name: me.full_name||me.email}); }
-  });
+  const wsQuery = useWorkspace();
   const settingsQuery = useQuery({
     queryKey:['rps', wsQuery.data?.id],
     enabled: !!wsQuery.data?.id,
-    queryFn: async()=>{ const rows=await base44.entities.ReturnsPortalSettings.filter({workspace_id: wsQuery.data.id}); return rows[0] || null; },
+    queryFn: async()=>{ const rows=await api.entities.ReturnsPortalSettings.filter({workspace_id: wsQuery.data.id}); return rows[0] || null; },
     staleTime: 10000
   });
   const [form, setForm] = React.useState(value || defaults);
@@ -42,11 +41,21 @@ export default function PortalSettingsPanel({ value, onChange }) {
 
   const saveMutation = useMutation({
     mutationFn: async()=>{
-      const wsId = wsQuery.data.id;
-      if (settingsQuery.data) return base44.entities.ReturnsPortalSettings.update(settingsQuery.data.id, { ...form, workspace_id: wsId });
-      return base44.entities.ReturnsPortalSettings.create({ ...form, workspace_id: wsId });
+      const wsId = wsQuery.data?.id;
+      if (!wsId) throw new Error('Workspace nicht verfügbar — bitte Seite neu laden');
+      if (settingsQuery.data) return api.entities.ReturnsPortalSettings.update(settingsQuery.data.id, { ...form, workspace_id: wsId });
+      return api.entities.ReturnsPortalSettings.create({ ...form, workspace_id: wsId });
     },
-    onSuccess: ()=> qc.invalidateQueries({ queryKey:['rps', wsQuery.data?.id] })
+    onSuccess: ()=> {
+      qc.invalidateQueries({ queryKey:['rps', wsQuery.data?.id] });
+      qc.invalidateQueries({ queryKey:['rps-for-portal'] });
+      try { window.dispatchEvent(new CustomEvent('returns-portal:settings-updated')); } catch {}
+      toast.success('Einstellungen gespeichert');
+    },
+    onError: (err) => {
+      console.error('[PortalSettingsPanel] Save failed:', err);
+      toast.error(err?.message || 'Speichern fehlgeschlagen');
+    },
   });
 
   const set = (k, v)=> setForm(prev=>{ const next={ ...prev, [k]: v }; onChange && onChange(next); return next; });

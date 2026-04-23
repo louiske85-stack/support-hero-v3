@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { X, Check, Loader2 } from "lucide-react";
+import { X, Check, Loader2, Save } from "lucide-react";
 
 const categories = [
   { id: 'allgemein', name: 'Allgemein' },
@@ -287,18 +287,24 @@ Beispiel:
             type="button"
             onClick={handleSubmit}
             disabled={isSubmitting || !title.trim() || !content.trim()}
-            className="px-5 py-2.5 bg-violet-600 hover:bg-violet-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-lg font-medium flex items-center gap-2 transition-colors"
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              height: 32, padding: '0 12px',
+              fontSize: 12, fontWeight: 500,
+              color: (isSubmitting || !title.trim() || !content.trim()) ? '#94A3B8' : '#FFFFFF',
+              background: (isSubmitting || !title.trim() || !content.trim()) ? '#F1F5F9' : '#6366F1',
+              border: 'none', borderRadius: 6,
+              cursor: (isSubmitting || !title.trim() || !content.trim()) ? 'not-allowed' : 'pointer',
+              boxShadow: (isSubmitting || !title.trim() || !content.trim()) ? 'none' : '0 1px 2px rgba(99,102,241,0.25)',
+              transition: 'background 120ms ease, color 120ms ease',
+            }}
+            onMouseEnter={(e) => { if (!isSubmitting && title.trim() && content.trim()) e.currentTarget.style.background = '#4F46E5'; }}
+            onMouseLeave={(e) => { if (!isSubmitting && title.trim() && content.trim()) e.currentTarget.style.background = '#6366F1'; }}
           >
             {isSubmitting ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Speichert...
-              </>
+              <><Loader2 size={14} strokeWidth={1.8} className="animate-spin" /> Speichert …</>
             ) : (
-              <>
-                <Check className="w-4 h-4" />
-                Dokument erstellen
-              </>
+              <><Save size={14} strokeWidth={1.8} /> Speichern</>
             )}
           </button>
         </div>

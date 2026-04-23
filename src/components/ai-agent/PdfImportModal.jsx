@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { X, FileUp, FileText, Trash2, Loader2, Download } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import api from "@/api/apiClient";
 import { toast } from "sonner";
 
 const categories = [
@@ -57,10 +57,10 @@ export default function PdfImportModal({ isOpen, onClose, onSave, activeCategory
 
     try {
       // Upload file first
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const { file_url } = await api.integrations.Core.UploadFile({ file });
 
       // Extract text from PDF using AI
-      const result = await base44.integrations.Core.ExtractDataFromUploadedFile({
+      const result = await api.integrations.Core.ExtractDataFromUploadedFile({
         file_url,
         json_schema: {
           type: "object",

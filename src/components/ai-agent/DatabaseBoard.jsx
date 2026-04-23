@@ -7,7 +7,9 @@ import { cn } from "@/lib/utils";
 import UploadSopDialog from "./UploadSopDialog";
 import PdfPreview from "./PdfPreview";
 import MoveDocDialog from "./MoveDocDialog";
-import { Upload, MoreHorizontal, Trash2, Pencil } from "lucide-react";
+import { Upload, MoreHorizontal, Trash2, Pencil, Save } from "lucide-react";
+import { toast } from "sonner";
+import { uid } from "@/lib/uid";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -175,7 +177,7 @@ export default function DatabaseBoard({ categories, sops, setSops, pendingQuesti
     const now = new Date().toISOString();
     const copy = {
       ...doc,
-      id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      id: uid("doc"),
       title: `${doc.title} – Kopie`,
       createdAt: now,
       updatedAt: now,
@@ -219,13 +221,14 @@ export default function DatabaseBoard({ categories, sops, setSops, pendingQuesti
     const updated = next.find((d) => d.id === doc.id);
     setSelected(updated || null);
     setIsEditing(false);
+    toast.success('Dokument gespeichert');
   };
 
   const createNewDoc = () => {
     const untitled = `Neues Dokument`;
     const now = new Date().toISOString();
     const doc = {
-      id: `${Date.now()}_${Math.random().toString(36).slice(2,7)}`,
+      id: uid("doc"),
       title: untitled,
       type: "SOP",
       status: "active",
@@ -453,9 +456,25 @@ export default function DatabaseBoard({ categories, sops, setSops, pendingQuesti
                         onChange={(e) => setTitleDraft(e.target.value)}
                         autoFocus
                       />
-                      <Button size="sm" onClick={() => { updateDoc(selected.id, { title: (titleDraft || "").trim() || selected.title }); setIsRenaming(false); }}>
-                        Speichern
-                      </Button>
+                      <button
+                        type="button"
+                        onClick={() => { updateDoc(selected.id, { title: (titleDraft || "").trim() || selected.title }); setIsRenaming(false); }}
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', gap: 6,
+                          height: 32, padding: '0 12px',
+                          fontSize: 12, fontWeight: 500,
+                          color: '#FFFFFF',
+                          background: '#6366F1',
+                          border: 'none', borderRadius: 6,
+                          cursor: 'pointer',
+                          boxShadow: '0 1px 2px rgba(99,102,241,0.25)',
+                          transition: 'background 120ms ease',
+                        }}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = '#4F46E5')}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = '#6366F1')}
+                      >
+                        <Save size={14} strokeWidth={1.8} /> Speichern
+                      </button>
                       <Button size="sm" variant="outline" onClick={() => { setIsRenaming(false); setTitleDraft(selected.title || ""); }}>
                         Abbrechen
                       </Button>
@@ -555,7 +574,25 @@ export default function DatabaseBoard({ categories, sops, setSops, pendingQuesti
                         </div>
                         <div className="sticky bottom-0 mt-2 py-2 bg-slate-50/50 border-t flex justify-end gap-2">
                           <Button variant="outline" onClick={() => { setIsEditing(false); setEditPairs([]); }}>Abbrechen</Button>
-                          <Button onClick={() => saveEdit(selected)}>Speichern</Button>
+                          <button
+                            type="button"
+                            onClick={() => saveEdit(selected)}
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 6,
+                              height: 32, padding: '0 12px',
+                              fontSize: 12, fontWeight: 500,
+                              color: '#FFFFFF',
+                              background: '#6366F1',
+                              border: 'none', borderRadius: 6,
+                              cursor: 'pointer',
+                              boxShadow: '0 1px 2px rgba(99,102,241,0.25)',
+                              transition: 'background 120ms ease',
+                            }}
+                            onMouseEnter={(e) => (e.currentTarget.style.background = '#4F46E5')}
+                            onMouseLeave={(e) => (e.currentTarget.style.background = '#6366F1')}
+                          >
+                            <Save size={14} strokeWidth={1.8} /> Speichern
+                          </button>
                         </div>
                       </div>
                     ) : (
@@ -567,7 +604,25 @@ export default function DatabaseBoard({ categories, sops, setSops, pendingQuesti
                         />
                         <div className="sticky bottom-0 mt-2 py-2 bg-slate-50/50 border-t flex justify-end gap-2">
                           <Button variant="outline" onClick={() => { setIsEditing(false); setEditContent(selected.content || ""); }}>Abbrechen</Button>
-                          <Button onClick={() => saveEdit(selected)}>Speichern</Button>
+                          <button
+                            type="button"
+                            onClick={() => saveEdit(selected)}
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 6,
+                              height: 32, padding: '0 12px',
+                              fontSize: 12, fontWeight: 500,
+                              color: '#FFFFFF',
+                              background: '#6366F1',
+                              border: 'none', borderRadius: 6,
+                              cursor: 'pointer',
+                              boxShadow: '0 1px 2px rgba(99,102,241,0.25)',
+                              transition: 'background 120ms ease',
+                            }}
+                            onMouseEnter={(e) => (e.currentTarget.style.background = '#4F46E5')}
+                            onMouseLeave={(e) => (e.currentTarget.style.background = '#6366F1')}
+                          >
+                            <Save size={14} strokeWidth={1.8} /> Speichern
+                          </button>
                         </div>
                       </div>
                     )

@@ -4,8 +4,12 @@ import SectionBestellungen from './sidebar/SectionBestellungen';
 import SectionSchnellaktionen from './sidebar/SectionSchnellaktionen';
 import SectionNotizen from './sidebar/SectionNotizen';
 import SectionRetouren from './sidebar/SectionRetouren';
+import SectionOtherConversations from './sidebar/SectionOtherConversations';
+import SectionKnowledgeBase from './sidebar/SectionKnowledgeBase';
 
-export default function InboxCustomerSidebar({ conversation, onClose, width, onCustomerDeleted }) {
+// onClose ist Parent-only (Close-Button liegt außerhalb); bewusst unused, damit das API
+// einheitlich zu den Modals bleibt und später ggf. ein internes Close-UI ergänzt wird.
+export default function InboxCustomerSidebar({ conversation, onClose: _onClose, width, onCustomerDeleted }) {
   if (!conversation) return null;
 
   return (
@@ -32,10 +36,22 @@ export default function InboxCustomerSidebar({ conversation, onClose, width, onC
           .sidebar-scroll { scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
         `}</style>
         <SectionKundendaten conversation={conversation} onCustomerDeleted={onCustomerDeleted} />
-        <SectionBestellungen />
+        <SectionBestellungen conversation={conversation} />
+        <SectionNotizen conversation={conversation} />
+        <SectionRetouren conversation={conversation} />
+        <SectionOtherConversations
+          conversation={conversation}
+          onOpenConversation={(id) => {
+            // Weiterleiten an Posteingang (hört auf dieses Event und selektiert).
+            window.dispatchEvent(new CustomEvent('inbox:select-conversation', { detail: { id } }));
+          }}
+        />
+        <SectionKnowledgeBase
+          onInsertToReply={(text) => {
+            window.dispatchEvent(new CustomEvent('inbox:insert-reply', { detail: { text } }));
+          }}
+        />
         <SectionSchnellaktionen />
-        <SectionNotizen />
-        <SectionRetouren />
       </div>
     </div>
   );

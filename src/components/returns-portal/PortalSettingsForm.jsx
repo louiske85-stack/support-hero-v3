@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Upload, FileText, Shield, RotateCcw, Plus, Check, Lightbulb, Image as ImageIcon } from 'lucide-react';
+import { Upload, FileText, Shield, RotateCcw, Plus, Check, Lightbulb, Image as ImageIcon, Save } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
@@ -281,14 +281,27 @@ export default function PortalSettingsForm({ settings = {}, onChange, onSave }) 
       </div>
 
       {/* Save Button - Fixed at bottom */}
-      <div className="p-4 border-t border-gray-200 bg-gray-50">
-        <Button
+      <div className="p-4 border-t border-gray-200 bg-gray-50 flex justify-end">
+        <button
+          type="button"
           onClick={onSave}
-          size="sm"
-          className="h-8 px-3 text-xs font-medium bg-violet-600 hover:bg-violet-700 text-white ml-auto flex"
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6,
+            height: 32, padding: '0 12px',
+            fontSize: 12, fontWeight: 500,
+            color: '#FFFFFF',
+            background: '#6366F1',
+            border: 'none', borderRadius: 6,
+            cursor: 'pointer',
+            boxShadow: '0 1px 2px rgba(99,102,241,0.25)',
+            transition: 'background 120ms ease',
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.background = '#4F46E5')}
+          onMouseLeave={(e) => (e.currentTarget.style.background = '#6366F1')}
         >
-          Änderungen speichern
-        </Button>
+          <Save size={14} strokeWidth={1.8} />
+          Speichern
+        </button>
       </div>
     </div>
   );

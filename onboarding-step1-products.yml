@@ -1,0 +1,130 @@
+- generic [active] [ref=e3]:
+  - generic [ref=e5]:
+    - generic:
+      - generic:
+        - generic:
+          - generic:
+            - img
+          - generic: Chargeflow
+          - generic:
+            - img
+        - generic:
+          - generic:
+            - generic:
+              - img
+          - generic:
+            - img
+          - img
+      - generic:
+        - generic:
+          - img
+    - generic [ref=e95]:
+      - generic [ref=e97]:
+        - button "Need help? Contact Us" [ref=e98] [cursor=pointer]:
+          - generic [ref=e99]: Need help? Contact Us
+        - generic [ref=e100] [cursor=pointer]: Skip
+      - generic [ref=e101]:
+        - generic [ref=e103]:
+          - generic [ref=e104] [cursor=pointer]:
+            - generic [ref=e105]: Select Products
+            - img [ref=e109]
+          - generic [ref=e111] [cursor=pointer]:
+            - generic [ref=e112]: Connect Integrations
+            - img [ref=e116]
+          - generic [ref=e118] [cursor=pointer]:
+            - generic [ref=e119]: Set Up Payment Method
+            - img [ref=e123]
+          - generic [ref=e125]:
+            - generic [ref=e126]: "1"
+            - generic [ref=e127]: /3
+        - generic [ref=e130]:
+          - generic [ref=e131]:
+            - generic [ref=e132]: First, Select Your Chargeflow Products
+            - generic [ref=e133]: Choose the products that best fit your needs
+            - generic [ref=e135]: Join 15,000+ businesses recovering revenue with Chargeflow’s Automation, Prevent and Alerts!
+          - generic [ref=e136]:
+            - generic [ref=e137]:
+              - generic [ref=e138]:
+                - checkbox [checked] [disabled] [ref=e141]:
+                  - generic:
+                    - img
+                - generic [ref=e142]:
+                  - generic [ref=e143]:
+                    - generic [ref=e144]:
+                      - generic [ref=e145]: Automation
+                      - generic [ref=e146]:
+                        - img [ref=e149]
+                        - generic [ref=e152]: MOST POPULAR
+                    - generic [ref=e153]: Boost your chargeback win rate hands-off, 4x ROI guaranteed, auto-activates after setup
+                  - generic [ref=e155]:
+                    - text: Pay ONLY for results,
+                    - text: 25% fee for recovered chargebacks
+              - button "LEARN MORE" [ref=e156] [cursor=pointer]:
+                - generic [ref=e157]: LEARN MORE
+              - generic:
+                - generic:
+                  - img
+            - generic [ref=e158]:
+              - generic [ref=e159]:
+                - checkbox [ref=e161] [cursor=pointer]
+                - generic [ref=e162]:
+                  - generic [ref=e163]:
+                    - generic [ref=e164]:
+                      - generic [ref=e165]: Prevent
+                      - generic [ref=e167]: NEW
+                      - generic [ref=e168]:
+                        - img [ref=e171]
+                        - generic [ref=e175]: REQUIRES SHOPIFY
+                    - generic [ref=e176]: Block high-risk orders before they turn into disputes. Fully automated risk engine.
+                    - link "Chargeflow Prevent - Prevent the next chargeback. | Product Hunt" [ref=e178] [cursor=pointer]:
+                      - /url: https://www.producthunt.com/products/chargeflow?embed=true&utm_source=badge-top-post-badge&utm_medium=badge&utm_source=badge-chargeflow-prevent
+                      - img "Chargeflow Prevent - Prevent the next chargeback. | Product Hunt" [ref=e179]
+                  - generic [ref=e181]:
+                    - text: $0.4 $0.2
+                    - generic [ref=e182]: per transaction. First 1,000 scanned transactions are FREE!
+              - button "LEARN MORE" [ref=e184] [cursor=pointer]:
+                - generic [ref=e185]: LEARN MORE
+              - generic:
+                - generic:
+                  - img
+            - generic [ref=e186]:
+              - generic [ref=e187]:
+                - checkbox [checked] [disabled] [ref=e189]:
+                  - generic:
+                    - img
+                - generic [ref=e190]:
+                  - generic [ref=e191]:
+                    - generic [ref=e193]: Insights
+                    - generic [ref=e194]: Get a bird's-eye view into your payments and chargebacks, all in a single, powerful dashboard.
+                  - generic [ref=e196]: FREE with every product selected
+              - button "LEARN MORE" [ref=e197] [cursor=pointer]:
+                - generic [ref=e198]: LEARN MORE
+              - generic:
+                - generic:
+                  - img
+            - generic [ref=e199]:
+              - generic [ref=e200]:
+                - checkbox [ref=e202] [cursor=pointer]
+                - generic [ref=e203]:
+                  - generic [ref=e204]:
+                    - generic [ref=e205]:
+                      - generic [ref=e206]: Alerts
+                      - generic [ref=e207]:
+                        - img [ref=e210]
+                        - generic [ref=e214]: LOWER YOUR DISPUTE RATE
+                    - generic [ref=e215]: Deflect 90% of chargebacks and lower your dispute rate with auto-refunding risky disputes
+                  - generic [ref=e217]: $29 per deflected chargeback
+              - button "LEARN MORE" [ref=e218] [cursor=pointer]:
+                - generic [ref=e219]: LEARN MORE
+              - generic:
+                - generic:
+                  - img
+          - generic [ref=e220]:
+            - button "Continue to Connect Integrations" [ref=e221] [cursor=pointer]:
+              - generic [ref=e222]: Continue to Connect Integrations
+              - img [ref=e224]
+            - generic [ref=e226] [cursor=pointer]: Or skip this step
+  - iframe [ref=e227]:
+    
+  - iframe [ref=e228]:
+    

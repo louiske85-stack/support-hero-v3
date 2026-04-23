@@ -15,6 +15,7 @@ const INTEGRATIONS = [
   { id: 'gmail',        category: 'E-Mail',     name: 'Gmail',           desc: 'Empfange und beantworte Support-Emails direkt in Support-Hero.',           status: 'available', logo: 'https://upload.wikimedia.org/wikipedia/commons/7/7e/Gmail_icon_%282020%29.svg' },
   { id: 'outlook',      category: 'E-Mail',     name: 'Outlook',         desc: 'Microsoft 365 / Outlook-Posteingang verbinden.',                            status: 'available', logo: '/logos/outlook.jpeg' },
   { id: 'imap',         category: 'E-Mail',     name: 'IMAP / SMTP',     desc: 'Beliebigen E-Mail-Provider per IMAP und SMTP anbinden.',                    status: 'available', logo: 'https://cdn-icons-png.flaticon.com/512/732/732200.png' },
+  { id: 'klaviyo',      category: 'Marketing',  name: 'Klaviyo',         desc: 'E-Mail-Marketing, Flows und Segmentierung — Kampagnen & transaktionale Mails aus Support-Hero triggern.', status: 'available', logo: '/logos/integrations/klaviyo.png' },
 
   // ── E-Commerce ───────────────────────────────────────────────────────────
   { id: 'shopify',      category: 'E-Commerce', name: 'Shopify',         desc: 'Bestellungen, Kunden und Produkte live synchronisieren.',                   status: 'available', logo: '/logos/shopify.png' },
@@ -41,16 +42,19 @@ const INTEGRATIONS = [
   { id: 'dhl',          category: 'Versand',    name: 'DHL',             desc: 'Automatischer Tracking-Status und Retourenlabels.',                         status: 'soon',      logo: '/logos/dhl.png' },
   { id: 'dpd',          category: 'Versand',    name: 'DPD',             desc: 'DPD-Sendungsverfolgung und Zustelldaten.',                                  status: 'soon',      logo: '/logos/dpd.png' },
   { id: 'hermes',       category: 'Versand',    name: 'Hermes',          desc: 'Hermes-Paketdienst: Tracking und Zustellstatus.',                           status: 'soon',      logo: '/logos/hermes.png' },
+
+  // ── Helpdesk / Migration ─────────────────────────────────────────────────
+  { id: 'zendesk',      category: 'Helpdesk',   name: 'Zendesk',         desc: 'Tickets, Kunden und Makros aus Zendesk übernehmen — nahtlose Migration.',   status: 'soon',      logo: '/logos/integrations/zendesk.jpg' },
 ];
 
-const CATEGORIES = ['Alle', 'E-Mail', 'E-Commerce', 'Zahlung', 'Kommunikation', 'Kommentare', 'Versand'];
+const CATEGORIES = ['Alle', 'E-Mail', 'Marketing', 'E-Commerce', 'Helpdesk', 'Zahlung', 'Kommunikation', 'Kommentare', 'Versand'];
 
 const FEATURED = ['shopify', 'gmail', 'whatsapp', 'paypal'];
 
 const POPULARITY_ORDER = [
   'shopify', 'gmail', 'outlook', 'whatsapp', 'paypal', 'klarna', 'stripe',
   'imap', 'woocommerce', 'instagram', 'messenger', 'airwallex', 'adyen',
-  'mollie', 'amazon-pay', 'shopify-pay', 'dhl', 'dpd', 'sendcloud',
+  'mollie', 'amazon-pay', 'shopify-pay', 'zendesk', 'dhl', 'dpd', 'sendcloud',
   'slack', 'teams', 'trustpilot', 'trustedshops', 'ga4', 'klaviyo',
   'livechat', 'discord', 'telegram', 'tiktok', 'shopware', 'hermes',
   'gls', 'ups', 'fedex', 'google-biz', 'meta-pixel',

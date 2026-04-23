@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Search, RefreshCw, Loader2, Package, ShoppingBag, Sparkles } from 'lucide-react';
 import UnifiedFilterDropdown from './UnifiedFilterDropdown';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 import { useToast } from '@/components/ui/use-toast';
 import ShopifyConnectModal from '@/components/shopify/ShopifyConnectModal';
 import { syncShopifyProducts } from '@/components/shopify/ShopifySyncService';
@@ -46,7 +46,7 @@ function displayInventory(qty, tracked) {
   return qty;
 }
 
-async function generateProductQA(product, base44Client) {
+async function generateProductQA(product, apiClient) {
   const bodyText = (product.body_html || '').replace(/<[^>]+>/g, '').substring(0, 800);
   const variants = (product.variants || []).slice(0, 10);
   const variantInfo = variants.map(v => {
@@ -74,7 +74,7 @@ Tags: ${(product.tags || []).join(', ')}
 
 Antworte als JSON: { "qa_pairs": [{ "frage": "...", "antwort": "..." }] }`;
 
-  const result = await base44Client.integrations.Core.InvokeLLM({
+  const result = await apiClient.integrations.Core.InvokeLLM({
     prompt,
     response_json_schema: {
       type: 'object',
@@ -108,15 +108,15 @@ export default function WissenProdukteTab() {
 
   const loadData = useCallback(async () => {
     try {
-      const accounts = await base44.entities.IntegrationAccount.filter({ provider: 'Shopify' }, '-created_date', 1);
+      const accounts = await api.entities.IntegrationAccount.filter({ provider: 'Shopify' }, '-created_date', 1);
       const acc = accounts.length > 0 ? accounts[0] : null;
       if (acc && !acc.last_sync_status) acc.last_sync_status = 'never';
       setAccount(acc);
 
       if (acc && acc.status === 'Connected') {
         const [prods, sources] = await Promise.all([
-          base44.entities.ShopifyProduct.filter({ workspace_id: acc.workspace_id, deleted_in_shopify: false }, '-updated_date', 5000),
-          base44.entities.KnowledgeSource.filter({ type: 'qna' }),
+          api.entities.ShopifyProduct.filter({ workspace_id: acc.workspace_id, deleted_in_shopify: false }, '-updated_date', 5000),
+          api.entities.KnowledgeSource.filter({ type: 'qna' }),
         ]);
         setProducts(prods);
         setKnowledgeSources(sources.filter(s => s.name?.startsWith('Produkt: ')));
@@ -132,6 +132,14 @@ export default function WissenProdukteTab() {
 
   useEffect(() => { loadData(); }, [loadData]);
 
+  // Summary-Card ("Neu synchronisieren") kann Sync anstoßen
+  useEffect(() => {
+    const onRequest = () => handleSync();
+    window.addEventListener('shopify:sync-request', onRequest);
+    return () => window.removeEventListener('shopify:sync-request', onRequest);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account, syncing]);
+
   const productKnowledgeMap = useMemo(() => {
     const map = {};
     for (const ks of knowledgeSources) {
@@ -146,25 +154,26 @@ export default function WissenProdukteTab() {
     setSyncing(true);
     setSyncProgress(0);
     try {
-      await base44.entities.IntegrationAccount.update(account.id, { sync_in_progress: true });
+      await api.entities.IntegrationAccount.update(account.id, { sync_in_progress: true });
       const result = await syncShopifyProducts({
         shopDomain: account.shop_domain, token: account.storefront_access_token,
-        integrationId: account.id, workspaceId: account.workspace_id, base44Client: base44,
+        integrationId: account.id, workspaceId: account.workspace_id, api,
         onProgress: c => setSyncProgress(c),
       });
-      await base44.entities.IntegrationAccount.update(account.id, {
+      await api.entities.IntegrationAccount.update(account.id, {
         sync_in_progress: false, last_sync_at: new Date().toISOString(),
         last_sync_status: 'success', product_count: result.total, sync_error_message: '',
       });
       toast({ title: `Sync abgeschlossen: ${result.total} Produkte` });
     } catch (err) {
-      await base44.entities.IntegrationAccount.update(account.id, {
+      await api.entities.IntegrationAccount.update(account.id, {
         sync_in_progress: false, last_sync_status: 'failed', sync_error_message: err.message,
       });
       toast({ title: err.message || 'Sync fehlgeschlagen', variant: 'destructive' });
     }
     setSyncing(false);
     await loadData();
+    window.dispatchEvent(new CustomEvent('shopify:sync-done'));
   };
 
   const handleBulkAction = async (action) => {
@@ -179,19 +188,19 @@ export default function WissenProdukteTab() {
   const handleGenerateKnowledge = async (prod) => {
     setGeneratingIds(prev => ({ ...prev, [prod.id]: true }));
     try {
-      const qaPairs = await generateProductQA(prod, base44);
+      const qaPairs = await generateProductQA(prod, api);
       // Check for existing KnowledgeSource by name + type to prevent duplicates
       let existing = productKnowledgeMap[prod.id];
       if (!existing) {
-        const allSources = await base44.entities.KnowledgeSource.filter({ type: 'qna' });
+        const allSources = await api.entities.KnowledgeSource.filter({ type: 'qna' });
         existing = allSources.find(s => s.name === `Produkt: ${prod.title}`) || null;
       }
       if (existing) {
-        await base44.entities.KnowledgeSource.update(existing.id, {
+        await api.entities.KnowledgeSource.update(existing.id, {
           qa_pairs: qaPairs.map(qa => ({ ...qa, is_active: true })),
         });
       } else {
-        await base44.entities.KnowledgeSource.create({
+        await api.entities.KnowledgeSource.create({
           type: 'qna',
           name: `Produkt: ${prod.title}`,
           status: 'Aktiv',

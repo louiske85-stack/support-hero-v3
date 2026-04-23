@@ -1,19 +1,34 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Trash2, Plus, StickyNote, Pencil } from 'lucide-react';
 import SidebarAccordion from './SidebarAccordion';
 
-const INITIAL_NOTES = [
-  {
-    id: '1',
-    date: '03.04.2026, 14:22',
-    text: 'Kundin hat angerufen — möchte den falschen Artikel behalten und zusätzlich den richtigen erhalten. Kulanzregelung mit Teamlead abgesprochen.',
-  },
-  {
-    id: '2',
-    date: '01.04.2026, 09:15',
-    text: 'Erste Kontaktaufnahme per E-Mail. Kundin ist Stammkundin mit hohem CLTV — bevorzugte Behandlung.',
-  },
-];
+// Notizen werden pro Kunde in localStorage persistiert (Key = customerEmail|customerId).
+// Fallback auf 'global' wenn keine Identität vorhanden — so überlebt die Demo F5.
+const STORAGE_KEY_PREFIX = 'sh:inbox:notes:v1:';
+const ME_NAME = 'Louis Keßler';
+
+function storageKey(conversation) {
+  return STORAGE_KEY_PREFIX + (conversation?.customerEmail || conversation?.customerId || 'global');
+}
+
+function loadNotes(conversation) {
+  try {
+    const raw = localStorage.getItem(storageKey(conversation));
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) return arr;
+    }
+  } catch { /* ignore */ }
+  return [];
+}
+function saveNotes(conversation, notes) {
+  try { localStorage.setItem(storageKey(conversation), JSON.stringify(notes)); } catch { /* ignore */ }
+}
+function formatNow() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()}, ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}
 
 function NoteEditor({ initial = '', onSave, onCancel }) {
   const [text, setText] = useState(initial);
@@ -23,8 +38,23 @@ function NoteEditor({ initial = '', onSave, onCancel }) {
     if (ref.current) {
       ref.current.style.height = 'auto';
       ref.current.style.height = Math.max(60, ref.current.scrollHeight) + 'px';
+      ref.current.focus();
+      // Cursor ans Ende bei Edit.
+      const l = ref.current.value.length;
+      try { ref.current.setSelectionRange(l, l); } catch { /* ignore */ }
     }
   }, [text]);
+
+  const handleKey = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      onCancel();
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (text.trim()) onSave(text.trim());
+    }
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -32,19 +62,25 @@ function NoteEditor({ initial = '', onSave, onCancel }) {
         ref={ref}
         value={text}
         onChange={e => setText(e.target.value)}
-        placeholder="Notiz schreiben..."
+        onKeyDown={handleKey}
+        placeholder="Notiz schreiben…"
+        aria-label="Notiz-Text"
         style={{
           width: '100%', minHeight: 60, resize: 'none', padding: '8px 10px',
           border: '1px solid #E2E8F0', borderRadius: 8,
           fontSize: 12, color: '#334155', lineHeight: 1.5,
           fontFamily: 'Inter, sans-serif', outline: 'none',
+          transition: 'border-color 120ms',
         }}
         onFocus={e => (e.target.style.borderColor = '#CBD5E1')}
         onBlur={e => (e.target.style.borderColor = '#E2E8F0')}
       />
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
-        <PillButton label="Abbrechen" onClick={onCancel} />
-        <PillButton label="Speichern" primary onClick={() => text.trim() && onSave(text.trim())} />
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+        <span style={{ fontSize: 10, color: '#94A3B8' }}>⌘ + ↵ speichert · Esc bricht ab</span>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <PillButton label="Abbrechen" onClick={onCancel} />
+          <PillButton label="Speichern" primary onClick={() => text.trim() && onSave(text.trim())} />
+        </div>
       </div>
     </div>
   );
@@ -65,8 +101,8 @@ function PlusHeaderIcon() {
 function PillButton({ label, onClick, primary }) {
   const [hov, setHov] = useState(false);
   const base = primary
-    ? { background: hov ? '#6D28D9' : '#7C3AED', color: '#FFFFFF', border: '1px solid transparent' }
-    : { background: hov ? '#F8FAFC' : 'transparent', color: '#64748B', border: `1px solid ${hov ? '#CBD5E1' : '#E2E8F0'}` };
+    ? { background: hov ? '#4F46E5' : '#6366F1', color: '#FFFFFF', border: '1px solid transparent' }
+    : { background: hov ? '#F8FAFC' : '#FFFFFF', color: '#64748B', border: `1px solid ${hov ? '#CBD5E1' : '#E2E8F0'}` };
 
   return (
     <button
@@ -75,7 +111,9 @@ function PillButton({ label, onClick, primary }) {
       style={{
         ...base, padding: '5px 12px', borderRadius: 9999,
         fontSize: 11, fontWeight: 500, cursor: 'pointer',
-        transition: 'all 0.15s', lineHeight: 1,
+        transition: 'background 120ms, border-color 120ms',
+        lineHeight: 1,
+        fontFamily: 'inherit',
       }}
     >{label}</button>
   );
@@ -89,11 +127,15 @@ function NoteCard({ note, onDelete, onEdit }) {
   return (
     <div style={{ padding: '10px 0' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-        <span style={{ fontSize: 11, color: '#94A3B8' }}>{note.date}</span>
+        <span style={{ fontSize: 11, color: '#94A3B8' }}>
+          {note.author && <span style={{ color: '#64748B', fontWeight: 500 }}>{note.author} · </span>}
+          {note.date}
+        </span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <button
             onClick={e => { e.stopPropagation(); onEdit(note); }}
             onMouseEnter={() => setHovEdit(true)} onMouseLeave={() => setHovEdit(false)}
+            aria-label="Notiz bearbeiten"
             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, display: 'flex' }}
           >
             <Pencil size={14} color={hovEdit ? '#64748B' : '#CBD5E1'} strokeWidth={1.5} />
@@ -101,6 +143,7 @@ function NoteCard({ note, onDelete, onEdit }) {
           <button
             onClick={e => { e.stopPropagation(); onDelete(note.id); }}
             onMouseEnter={() => setHovTrash(true)} onMouseLeave={() => setHovTrash(false)}
+            aria-label="Notiz löschen"
             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, display: 'flex' }}
           >
             <Trash2 size={14} color={hovTrash ? '#EF4444' : '#CBD5E1'} strokeWidth={1.5} />
@@ -123,22 +166,30 @@ function NoteCard({ note, onDelete, onEdit }) {
   );
 }
 
-export default function SectionNotizen() {
-  const [notes, setNotes] = useState(INITIAL_NOTES);
+export default function SectionNotizen({ conversation }) {
+  // Notizen werden per Kunde geladen (Fix K6, K7).
+  const [notes, setNotes] = useState(() => loadNotes(conversation));
   const [mode, setMode] = useState(null);
-  const [editText, setEditText] = useState('');
 
-  const handleNew = () => { setMode('new'); setEditText(''); };
+  // Beim Ticket-Wechsel Notizen neu laden.
+  useEffect(() => {
+    setNotes(loadNotes(conversation));
+    setMode(null);
+  }, [conversation?.customerEmail, conversation?.customerId]);
+
+  // Persist bei Änderung.
+  useEffect(() => {
+    saveNotes(conversation, notes);
+  }, [notes, conversation]);
+
+  const handleNew = () => { setMode('new'); };
   const handleCancel = () => setMode(null);
 
   const handleSave = (text) => {
     if (mode === 'new') {
-      const now = new Date();
-      const pad = n => String(n).padStart(2, '0');
-      const dateStr = `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()}, ${pad(now.getHours())}:${pad(now.getMinutes())}`;
-      setNotes(prev => [{ id: Date.now().toString(), date: dateStr, text }, ...prev]);
+      setNotes(prev => [{ id: `n-${Date.now()}`, date: formatNow(), author: ME_NAME, text }, ...prev]);
     } else {
-      setNotes(prev => prev.map(n => n.id === mode ? { ...n, text } : n));
+      setNotes(prev => prev.map(n => n.id === mode ? { ...n, text, editedAt: formatNow() } : n));
     }
     setMode(null);
   };
@@ -148,19 +199,23 @@ export default function SectionNotizen() {
     if (mode === id) setMode(null);
   };
 
-  const handleEdit = (note) => { setMode(note.id); setEditText(note.text); };
+  // Fix K1: kein setEditText mehr — Edit-Mode führt zum NoteEditor der `initial` aus der Note selbst bekommt.
+  const handleEdit = (note) => { setMode(note.id); };
 
-  const countBadge = (
+  // Fix W15: Counter nur bei > 0 anzeigen.
+  const countBadge = notes.length > 0 ? (
     <span style={{ fontSize: 11, color: '#94A3B8', fontWeight: 400, marginLeft: 4 }}>
       ({notes.length})
     </span>
-  );
+  ) : null;
+
+  const editingNote = useMemo(() => notes.find(n => n.id === mode), [notes, mode]);
 
   return (
     <SidebarAccordion
       title={<>Notizen {countBadge}</>}
       icon={<StickyNote size={14} color="#94A3B8" strokeWidth={1.5} />}
-      defaultOpen={false}
+      defaultOpen={true}
       rightAction={{ element: <PlusHeaderIcon />, onClick: handleNew }}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
@@ -175,7 +230,7 @@ export default function SectionNotizen() {
             {i > 0 && <div style={{ height: 1, background: '#F1F5F9' }} />}
             {mode === note.id ? (
               <div style={{ padding: '10px 0' }}>
-                <NoteEditor initial={note.text} onSave={handleSave} onCancel={handleCancel} />
+                <NoteEditor initial={editingNote?.text || note.text} onSave={handleSave} onCancel={handleCancel} />
               </div>
             ) : (
               <NoteCard note={note} onDelete={handleDelete} onEdit={handleEdit} />
@@ -185,7 +240,7 @@ export default function SectionNotizen() {
 
         {notes.length === 0 && !mode && (
           <div style={{ textAlign: 'center', padding: '12px 0', fontSize: 11, color: '#94A3B8' }}>
-            Keine Notizen vorhanden
+            Noch keine Notizen. Klick auf <Plus size={10} style={{ display: 'inline', verticalAlign: '-1px' }} /> oben.
           </div>
         )}
       </div>

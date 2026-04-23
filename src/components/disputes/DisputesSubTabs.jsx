@@ -1,8 +1,9 @@
 import React from 'react';
-import { FileText, BarChart3 } from 'lucide-react';
+import { LayoutGrid, FileText, BarChart3 } from 'lucide-react';
 
 const tabs = [
-  { key: 'disputes', label: 'Disputes', icon: FileText },
+  { key: 'overview', label: 'Übersicht', icon: LayoutGrid },
+  { key: 'disputes', label: 'Liste', icon: FileText },
   { key: 'analytics', label: 'Analytics', icon: BarChart3 },
 ];
 

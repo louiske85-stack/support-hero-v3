@@ -31,46 +31,10 @@ const TimelineItem = ({ icon: Icon, iconBg, iconColor, time, title, description,
   </div>
 );
 
-const defaultActivities = [
-  {
-    icon: Send,
-    iconBg: "bg-violet-100",
-    iconColor: "text-violet-600",
-    time: "vor 5 Min",
-    title: "Auto-Send erfolgreich",
-    description: "E-Mail an test.kunde@email.de automatisch versendet",
-    badge: "Autopilot"
-  },
-  {
-    icon: FileEdit,
-    iconBg: "bg-blue-100",
-    iconColor: "text-blue-600",
-    time: "vor 15 Min",
-    title: "Entwurf erstellt",
-    description: "Antwort auf Lieferverzögerung vorbereitet, wartet auf Review",
-    badge: "Draft"
-  },
-  {
-    icon: CheckCircle,
-    iconBg: "bg-green-100",
-    iconColor: "text-green-600",
-    time: "vor 45 Min",
-    title: "Ticket gelöst",
-    description: "Bestellstatus-Anfrage erfolgreich beantwortet",
-    badge: "Erledigt"
-  },
-  {
-    icon: AlertTriangle,
-    iconBg: "bg-amber-100",
-    iconColor: "text-amber-600",
-    time: "vor 2h",
-    title: "Eskalation",
-    description: "Dispute-Keyword erkannt, an Support weitergeleitet",
-    badge: "Eskaliert"
-  }
-];
+export default function AgentActivityTimeline({ activities, onShowAll }) {
+  const list = Array.isArray(activities) ? activities : [];
+  const isEmpty = list.length === 0;
 
-export default function AgentActivityTimeline({ activities = defaultActivities, onShowAll }) {
   return (
     <Card className="border-slate-200 shadow-sm rounded-xl h-full">
       <CardContent className="p-6">
@@ -79,34 +43,43 @@ export default function AgentActivityTimeline({ activities = defaultActivities, 
             <Activity className="w-5 h-5 text-slate-400" />
             <h3 className="font-semibold text-slate-900">Aktivität (letzte 24h)</h3>
           </div>
-          <button 
-            onClick={onShowAll}
-            className="text-sm text-violet-600 hover:text-violet-700 font-medium"
-          >
-            Alle anzeigen
-          </button>
+          {!isEmpty && (
+            <button
+              onClick={onShowAll}
+              className="text-sm text-violet-600 hover:text-violet-700 font-medium"
+            >
+              Alle anzeigen
+            </button>
+          )}
         </div>
-        
-        {/* Timeline */}
-        <div className="relative">
-          {/* Vertical Line */}
-          <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-slate-200" />
-          
-          <div className="space-y-0">
-            {activities.map((activity, idx) => (
-              <TimelineItem 
-                key={idx}
-                icon={activity.icon}
-                iconBg={activity.iconBg}
-                iconColor={activity.iconColor}
-                time={activity.time}
-                title={activity.title}
-                description={activity.description}
-                badge={activity.badge}
-              />
-            ))}
+
+        {isEmpty ? (
+          <div className="py-10 text-center">
+            <Activity className="w-8 h-8 text-slate-300 mx-auto mb-3" />
+            <p className="text-sm text-slate-500">Noch keine Aktivität</p>
+            <p className="text-xs text-slate-400 mt-1">
+              Sobald der Agent Tickets bearbeitet, erscheinen hier die letzten Ereignisse.
+            </p>
           </div>
-        </div>
+        ) : (
+          <div className="relative">
+            <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-slate-200" />
+            <div className="space-y-0">
+              {list.map((activity, idx) => (
+                <TimelineItem
+                  key={idx}
+                  icon={activity.icon}
+                  iconBg={activity.iconBg}
+                  iconColor={activity.iconColor}
+                  time={activity.time}
+                  title={activity.title}
+                  description={activity.description}
+                  badge={activity.badge}
+                />
+              ))}
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

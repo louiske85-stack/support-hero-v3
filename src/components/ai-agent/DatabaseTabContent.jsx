@@ -4,7 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { DragDropContext } from "@hello-pangea/dnd";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import api from "@/api/apiClient";
+import { uid } from "@/lib/uid";
 import DbCategorySidebar, { dbCategories } from "./DbCategorySidebar";
 import DbDocumentGrid from "./DbDocumentGrid";
 import DbEditorPanel from "./DbEditorPanel";
@@ -144,7 +145,7 @@ export default function DatabaseTabContent({ onOpenSetup }) {
       let content = '';
       catSops.forEach(s => { content += `### ${s.title}\n${s.content}\n\n`; });
       newDocs[dbCat].push({
-        id: Date.now() + Math.random() * 1000, title: `Basis: ${catLabels[catKey] || catKey}`,
+        id: uid('doc'), title: `Basis: ${catLabels[catKey] || catKey}`,
         subtitle: `Grundlegende Informationen`, content: content.trim(), category: dbCat,
         type: 'SOP', labels: [{ label: 'Basis', color: 'gray' }], confidence: 100,
         updatedAt: 'gerade eben', createdBy: 'Setup-Wizard',

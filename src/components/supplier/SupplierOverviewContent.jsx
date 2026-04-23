@@ -167,12 +167,18 @@ function KpiCard({ def, range, idx, customDays }) {
   const r = RANGES[range];
   const n = range === 'custom' ? Math.max(2, Math.min(customDays, 90)) : r.points;
   const points = useMemo(() => series(def.base, def.trend, n), [def.base, def.trend, n]);
+  const [hov, setHov] = useState(false);
   return (
-    <div style={{
-      background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 12,
-      padding: '18px 20px 16px',
-      display: 'flex', flexDirection: 'column', gap: 12,
-    }}>
+    <div
+      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+      style={{
+        background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 12,
+        padding: '18px 20px 16px',
+        display: 'flex', flexDirection: 'column', gap: 12,
+        boxShadow: hov ? '0 12px 28px -10px rgba(15,23,42,0.12)' : '0 1px 2px rgba(15,23,42,0.02)',
+        transform: hov ? 'translateY(-2px)' : 'translateY(0)',
+        transition: 'transform 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease',
+      }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#64748B', fontWeight: 500 }}>
         {def.label}
         <Info size={12} strokeWidth={1.75} color="#CBD5E1" />
@@ -311,9 +317,7 @@ export default function SupplierOverviewContent() {
 
   const [bannerOpen, setBannerOpen] = useState(true);
   const [range, setRange] = useState('7d');
-  const [supplier, setSupplier] = useState('all');
   const [compare, setCompare] = useState(true);
-  const [supplierOpen, setSupplierOpen] = useState(false);
   const customDays = 14;
 
   const integrationsRef = useRef(null);
@@ -322,45 +326,22 @@ export default function SupplierOverviewContent() {
   return (
     <div style={{ fontFamily: 'inherit', width: '100%', padding: '24px 32px' }}>
 
-      {/* H1 */}
-      <h1 style={{ fontSize: 26, fontWeight: 600, color: '#0F172A', margin: '0 0 20px', letterSpacing: '-0.02em' }}>Supplier</h1>
+      {/* Header */}
+      <div style={{ marginBottom: 24 }}>
+        <h1 style={{ fontSize: 22, fontWeight: 600, color: '#1A1F36', margin: 0, lineHeight: 1.3 }}>
+          Übersicht
+        </h1>
+        <p style={{ fontSize: 14, fontWeight: 400, color: '#6B7280', marginTop: 4, marginBottom: 0 }}>
+          Leistung und Aktivität deiner Lieferanten auf einen Blick.
+        </p>
+      </div>
 
       {/* Toolbar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
-        <div style={{ position: 'relative', display: 'inline-block' }}>
-          <ToolbarButton icon={Filter} chevron active={supplier !== 'all'} onClick={() => setSupplierOpen(v => !v)}>
-            {SUPPLIERS.find(s => s.key === supplier)?.label}
-          </ToolbarButton>
-          <Dropdown open={supplierOpen} onClose={() => setSupplierOpen(false)}>
-            <div style={{ fontSize: 10, fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '.06em', padding: '6px 10px 4px' }}>
-              Lieferant filtern
-            </div>
-            {SUPPLIERS.map(s => (
-              <button
-                key={s.key}
-                onClick={() => { setSupplier(s.key); setSupplierOpen(false); }}
-                style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
-                  width: '100%', textAlign: 'left', border: 'none', cursor: 'pointer',
-                  padding: '8px 10px', borderRadius: 6,
-                  background: supplier === s.key ? '#F1F5F9' : 'transparent',
-                }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 12, fontWeight: supplier === s.key ? 600 : 500, color: '#0F172A' }}>{s.label}</div>
-                  <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 1 }}>{s.sub}</div>
-                </div>
-                {supplier === s.key && <Check size={13} strokeWidth={2} color="#645CFF" />}
-              </button>
-            ))}
-          </Dropdown>
-        </div>
-
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <ToolbarButton active={compare} onClick={() => setCompare(v => !v)}>
-            {compare ? 'Vergleich aktiv' : 'Vergleichen'}
-          </ToolbarButton>
-          <ResolvieDatePicker value={range} onChange={setRange} />
-        </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginBottom: 24 }}>
+        <ToolbarButton active={compare} onClick={() => setCompare(v => !v)}>
+          {compare ? 'Vergleich aktiv' : 'Vergleichen'}
+        </ToolbarButton>
+        <ResolvieDatePicker value={range} onChange={setRange} />
       </div>
 
       {/* Announcement Banner */}
@@ -396,10 +377,10 @@ export default function SupplierOverviewContent() {
               Neu
             </div>
             <div style={{ fontSize: 22, fontWeight: 600, color: '#0F172A', marginBottom: 8, letterSpacing: '-0.015em', lineHeight: 1.25 }}>
-              Verbinde deine Tools in einem Panel
+              Verwalte deine Bestellungen an einem Ort
             </div>
             <div style={{ fontSize: 14, color: '#475569', lineHeight: 1.55, marginBottom: 14 }}>
-              Synchronisiere Shopify, WhatsApp, DHL und mehr — automatisiere Bestell-, Versand- und Kommunikations-Flows ohne Medienbrüche.
+              Behalte jeden Schritt im Blick — von Bestelleingang über Versand bis Rückmeldung an den Kunden. Alle Lieferanten, Carrier und Kanäle laufen in einer Ansicht zusammen.
             </div>
             <button
               onClick={scrollToIntegrations}

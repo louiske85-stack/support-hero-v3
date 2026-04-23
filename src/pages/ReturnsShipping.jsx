@@ -1,479 +1,902 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
-import { ChevronLeft, ChevronDown, ChevronUp, Save, Plus, Trash2, Info, ArrowRight, Package, Truck, QrCode } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import api from '@/api/apiClient';
+import { useWorkspace } from '@/hooks/useWorkspace';
+import { toast } from 'sonner';
+import {
+  Plus,
+  Trash2,
+  Info,
+  ArrowRight,
+  Package,
+  Truck,
+  MapPin,
+  Scale,
+  Euro,
+  Leaf,
+  CheckCircle2,
+  AlertTriangle,
+} from 'lucide-react';
+import SettingsPageShell, {
+  SettingsSection,
+  SettingsIsland,
+  FieldLabel,
+  TextInput,
+  TextArea,
+  T,
+} from '@/components/returns-settings/SettingsPageShell';
+import {
+  FlagLanguageTabs,
+  Collapsible,
+  ToggleCheck,
+  RulePill,
+  Badge,
+} from '@/components/returns-settings/shared';
 
-// Toggle Component
-const Toggle = ({ checked, onChange }) => (
-  <button
-    type="button"
-    role="switch"
-    aria-checked={checked}
-    onClick={() => onChange(!checked)}
-    className={`
-      relative inline-flex h-6 w-10 flex-shrink-0 cursor-pointer rounded-full 
-      transition-colors duration-200 ease-in-out
-      ${checked ? 'bg-violet-500' : 'bg-gray-200'}
-    `}
-  >
-    <span
-      className={`
-        pointer-events-none inline-block h-5 w-5 transform rounded-full 
-        bg-white shadow-sm ring-0 transition duration-200 ease-in-out
-        ${checked ? 'translate-x-4' : 'translate-x-0.5'}
-        mt-0.5
-      `}
-    />
-  </button>
-);
-
-// DHL Retoure Card
-const DHLRetoureCard = () => (
-  <div className="bg-white rounded-2xl border border-gray-200 p-6">
-    
-    {/* Header */}
-    <div className="flex items-start gap-4 mb-6">
-      <div className="w-10 h-10 rounded-xl bg-yellow-100 flex items-center justify-center">
-        <QrCode className="w-5 h-5 text-yellow-600" />
-      </div>
-      <div>
-        <h2 className="text-base font-bold text-gray-900">DHL Retoure</h2>
-        <p className="text-sm text-gray-500">QR-Code für papierlose Retoure</p>
-      </div>
-    </div>
-    
-    {/* Info Banner */}
-    <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl">
-      <div className="flex items-start gap-3">
-        <Info className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-        <div>
-          <p className="text-sm text-amber-800">
-            Um DHL-Retourenlabels zu aktivieren, verbinde dein DHL Geschäftskunden-Konto.
-          </p>
-          <Link to={createPageUrl('Integrations')} className="text-sm text-violet-600 hover:text-violet-700 font-medium mt-1 inline-flex items-center gap-1">
-            Zu den Integrationen
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </div>
-    </div>
-    
-  </div>
-);
-
-// Selbstversand Card
-const SelbstversandCard = ({ aktiv, setAktiv, data, setData, badgeSprache, setBadgeSprache }) => {
-  
-  const sprachen = [
-    { code: 'de', label: 'DE', flag: '🇩🇪' },
-    { code: 'en', label: 'EN', flag: '🇬🇧' },
-    { code: 'fr', label: 'FR', flag: '🇫🇷' },
-  ];
-  
-  return (
-    <div className="bg-white rounded-2xl border border-gray-200 p-6">
-      
-      {/* Header */}
-      <div className="flex items-start justify-between mb-6">
-        <div className="flex items-start gap-4">
-          <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
-            <Package className="w-5 h-5 text-amber-600" />
-          </div>
-          <div>
-            <h2 className="text-base font-bold text-gray-900">Selbstversand</h2>
-            <p className="text-sm text-gray-500">Kunde versendet selbst an deine Adresse</p>
-          </div>
-        </div>
-      </div>
-      
-      {/* Aktivieren Toggle */}
-      <div className="flex items-center justify-between mb-6">
-        <span className="text-sm font-medium text-gray-700">Selbstversand aktivieren</span>
-        <Toggle checked={aktiv} onChange={setAktiv} />
-      </div>
-      
-      {aktiv && (
-        <>
-          {/* Rücksendeadresse */}
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">Rücksendeadresse</label>
-            <div className="grid grid-cols-2 gap-3">
-              <input
-                type="text"
-                value={data.firma}
-                onChange={(e) => setData({...data, firma: e.target.value})}
-                placeholder="Firma"
-                className="px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
-              />
-              <input
-                type="text"
-                value={data.strasse}
-                onChange={(e) => setData({...data, strasse: e.target.value})}
-                placeholder="Straße & Nr."
-                className="px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
-              />
-              <input
-                type="text"
-                value={data.plz}
-                onChange={(e) => setData({...data, plz: e.target.value})}
-                placeholder="PLZ"
-                className="px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
-              />
-              <input
-                type="text"
-                value={data.stadt}
-                onChange={(e) => setData({...data, stadt: e.target.value})}
-                placeholder="Stadt"
-                className="px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
-              />
-            </div>
-          </div>
-          
-          {/* Rücksende-Anweisungen */}
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Rücksende-Anweisungen (optional)
-            </label>
-            <textarea
-              value={data.anweisungen}
-              onChange={(e) => setData({...data, anweisungen: e.target.value})}
-              placeholder="Bitte sende das Paket ausreichend frankiert an die oben genannte Adresse..."
-              rows={3}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm resize-none focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
-            />
-          </div>
-          
-          {/* Badge-Text */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Badge-Text</label>
-            <p className="text-xs text-gray-500 mb-2">Text der im Portal als Tag angezeigt wird</p>
-            
-            {/* Sprach-Tabs */}
-            <div className="flex gap-1 mb-2">
-              {sprachen.map((sprache) => (
-                <button
-                  key={sprache.code}
-                  onClick={() => setBadgeSprache(sprache.code)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    badgeSprache === sprache.code
-                      ? 'bg-gray-900 text-white'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
-                  <span className="text-xs mr-1">{sprache.flag}</span>
-                  {sprache.label}
-                </button>
-              ))}
-            </div>
-            
-            <input
-              type="text"
-              value={data.badgeText[badgeSprache] || ''}
-              onChange={(e) => setData({
-                ...data, 
-                badgeText: {...data.badgeText, [badgeSprache]: e.target.value}
-              })}
-              placeholder="Keine Abzüge"
-              className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
-            />
-          </div>
-        </>
-      )}
-      
-    </div>
-  );
+/* ============================================================
+   Storage
+   ============================================================ */
+const LOCAL_KEY = 'returns_portal_shipping';
+const loadLocal = () => {
+  try { const raw = localStorage.getItem(LOCAL_KEY); return raw ? JSON.parse(raw) : null; }
+  catch { return null; }
+};
+const saveLocalObj = (v) => {
+  try { localStorage.setItem(LOCAL_KEY, JSON.stringify(v)); return true; }
+  catch { return false; }
 };
 
-// Versandoption Item
-const VersandoptionItem = ({ option, onUpdate, onDelete, onToggleExpand }) => {
-  const [badgeSprache, setBadgeSprache] = useState('de');
-  
-  const sprachen = [
-    { code: 'de', label: 'DE', flag: '🇩🇪' },
-    { code: 'en', label: 'EN', flag: '🇬🇧' },
-    { code: 'fr', label: 'FR', flag: '🇫🇷' },
-  ];
-  
+/* ============================================================
+   CARRIERS — alle unterstützten Versanddienstleister.
+   ============================================================ */
+const CARRIERS = [
+  { id: 'dhl',       name: 'DHL',       logo: '/logos/dhl.png',    desc: 'QR-Code & Label via DHL Geschäftskunden-API', eco: false },
+  { id: 'hermes',    name: 'Hermes',    logo: '/logos/hermes.png', desc: 'PaketShop-Rückgabe mit QR-Code',               eco: false },
+  { id: 'dpd',       name: 'DPD',       logo: '/logos/dpd.png',    desc: 'Abgabe in über 5.000 Paketshops',              eco: false },
+];
+
+/* ============================================================
+   CarrierGrid — wählbare Versanddienstleister.
+   Nur EINER ist primär aktiv (für automatische Label-Generierung),
+   weitere können als „verfügbar" markiert werden.
+   ============================================================ */
+function CarrierGrid({ primary, onPrimaryChange, enabled, onToggleEnabled }) {
   return (
-    <div className="border border-gray-200 rounded-xl overflow-hidden">
-      
-      {/* Header Row */}
-      <div className="flex items-center justify-between p-4 bg-gray-50">
-        <div className="flex items-center gap-3">
-          <div onClick={(e) => e.stopPropagation()}>
-            <Toggle 
-              checked={option.aktiv} 
-              onChange={(val) => onUpdate({aktiv: val})} 
-            />
-          </div>
-          <span className="text-sm font-medium text-gray-900">
-            {option.titel || 'Neue Versandoption'}
-          </span>
-        </div>
-        
-        <div className="flex items-center gap-2">
-          <span className="px-2 py-1 bg-green-100 text-green-700 text-xs rounded font-medium">
-            Kostenlos
-          </span>
-          <button 
-            onClick={onDelete}
-            className="p-1.5 hover:bg-gray-200 rounded"
+    <div style={{
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+      gap: 10,
+    }}>
+      {CARRIERS.map((c) => {
+        const isPrimary = primary === c.id;
+        const isOn = isPrimary || !!enabled[c.id];
+        return (
+          <div
+            key={c.id}
+            onClick={() => { if (!isPrimary) onPrimaryChange(c.id); }}
+            style={{
+              display: 'flex', flexDirection: 'column',
+              padding: '14px 14px 12px',
+              background: isPrimary ? '#EEF2FF' : isOn ? '#FFFFFF' : T.soft,
+              border: `1px solid ${isPrimary ? 'rgba(99,102,241,0.35)' : isOn ? T.line : T.lineFaint}`,
+              borderRadius: 10,
+              cursor: 'pointer',
+              position: 'relative',
+              transition: 'background 120ms ease, border-color 120ms ease',
+            }}
           >
-            <Trash2 className="w-4 h-4 text-gray-400" />
-          </button>
-          <button 
-            onClick={onToggleExpand}
-            className="p-1.5 hover:bg-gray-200 rounded"
-          >
-            {option.expanded ? (
-              <ChevronUp className="w-4 h-4 text-gray-400" />
-            ) : (
-              <ChevronDown className="w-4 h-4 text-gray-400" />
-            )}
-          </button>
-        </div>
-      </div>
-      
-      {/* Expanded Content */}
-      {option.expanded && (
-        <div className="p-4 space-y-4">
-          
-          {/* Titel */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Titel</label>
-            <input
-              type="text"
-              value={option.titel}
-              onChange={(e) => onUpdate({titel: e.target.value})}
-              placeholder="z.B. Abholung im Geschäft"
-              className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
-            />
-          </div>
-          
-          {/* Beschreibung */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Beschreibung</label>
-            <input
-              type="text"
-              value={option.beschreibung}
-              onChange={(e) => onUpdate({beschreibung: e.target.value})}
-              placeholder="Kurze Beschreibung der Versandoption"
-              className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
-            />
-          </div>
-          
-          {/* Preis */}
-          <div className="flex items-center justify-between">
-            <label className="text-sm font-medium text-gray-700">Preis</label>
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-green-600 font-medium">Kostenlos</span>
-              <Toggle 
-                checked={option.kostenlos} 
-                onChange={(val) => onUpdate({kostenlos: val})} 
-              />
-            </div>
-          </div>
-          
-          {/* Badge-Text */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Badge-Text</label>
-            <p className="text-xs text-gray-500 mb-2">Text der im Portal als Tag angezeigt wird</p>
-            
-            {/* Sprach-Tabs */}
-            <div className="flex gap-1 mb-2">
-              {sprachen.map((sprache) => (
-                <button
-                  key={sprache.code}
-                  onClick={() => setBadgeSprache(sprache.code)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    badgeSprache === sprache.code
-                      ? 'bg-gray-900 text-white'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
-                  <span className="text-xs mr-1">{sprache.flag}</span>
-                  {sprache.label}
-                </button>
-              ))}
-            </div>
-            
-            <input
-              type="text"
-              value={option.badgeText?.[badgeSprache] || ''}
-              onChange={(e) => onUpdate({
-                badgeText: {...option.badgeText, [badgeSprache]: e.target.value}
-              })}
-              placeholder="Auf eigene Kosten"
-              className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
-            />
-          </div>
-          
-        </div>
-      )}
-      
-    </div>
-  );
-};
-
-// Eigene Versandoptionen Card
-const EigeneVersandoptionenCard = ({ optionen, setOptionen }) => {
-  
-  const addOption = () => {
-    const newOption = {
-      id: Date.now(),
-      titel: '',
-      beschreibung: '',
-      kostenlos: true,
-      aktiv: true,
-      expanded: true,
-      badgeText: { de: '', en: '', fr: '' },
-    };
-    setOptionen([...optionen, newOption]);
-  };
-  
-  const updateOption = (id, updates) => {
-    setOptionen(optionen.map(opt => opt.id === id ? {...opt, ...updates} : opt));
-  };
-  
-  const deleteOption = (id) => {
-    setOptionen(optionen.filter(opt => opt.id !== id));
-  };
-  
-  const toggleExpand = (id) => {
-    setOptionen(optionen.map(opt => opt.id === id ? {...opt, expanded: !opt.expanded} : opt));
-  };
-  
-  return (
-    <div className="bg-white rounded-2xl border border-gray-200 p-6">
-      
-      {/* Header */}
-      <div className="flex items-start justify-between mb-6">
-        <div className="flex items-start gap-4">
-          <div className="w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center">
-            <Truck className="w-5 h-5 text-orange-600" />
-          </div>
-          <div>
-            <h2 className="text-base font-bold text-gray-900">Eigene Versandoptionen</h2>
-            <p className="text-sm text-gray-500">Erstelle eigene Versandmethoden für deine Kunden</p>
-          </div>
-        </div>
-        
-        <button 
-          onClick={addOption}
-          className="flex items-center gap-2 px-4 py-2 text-violet-600 hover:bg-violet-50 rounded-lg text-sm font-medium transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          Versandoption hinzufügen
-        </button>
-      </div>
-      
-      {/* Optionen Liste */}
-      <div className="space-y-3">
-        {optionen.map((option) => (
-          <VersandoptionItem 
-            key={option.id}
-            option={option}
-            onUpdate={(updates) => updateOption(option.id, updates)}
-            onDelete={() => deleteOption(option.id)}
-            onToggleExpand={() => toggleExpand(option.id)}
-          />
-        ))}
-      </div>
-      
-    </div>
-  );
-};
-
-// Main Page Component
-export default function ReturnsShipping() {
-  const [selbstversandAktiv, setSelbstversandAktiv] = useState(true);
-  const [selbstversand, setSelbstversand] = useState({
-    firma: '',
-    strasse: '',
-    plz: '',
-    stadt: '',
-    anweisungen: 'Bitte sende das Paket ausreichend frankiert an die oben genannte Adresse...',
-    badgeText: { de: 'Keine Abzüge', en: '', fr: '' },
-  });
-  const [badgeSprache, setBadgeSprache] = useState('de');
-  
-  const [versandoptionen, setVersandoptionen] = useState([
-    { id: 1, titel: 'Kunde kann Paket behalten', beschreibung: '', kostenlos: true, aktiv: true, expanded: false, badgeText: { de: '', en: '', fr: '' } },
-    { id: 2, titel: 'z.B. Abholung im Geschäft', beschreibung: '', kostenlos: true, aktiv: true, expanded: false, badgeText: { de: '', en: '', fr: '' } },
-    { id: 3, titel: 'z.B. Abholung im Geschäft', beschreibung: 'Kurze Beschreibung der Versandoption', kostenlos: true, aktiv: true, expanded: true, badgeText: { de: 'Auf eigene Kosten', en: '', fr: '' } },
-  ]);
-
-  const handleSave = () => {
-    console.log('Saving...', { selbstversandAktiv, selbstversand, versandoptionen });
-  };
-
-  return (
-    <div className="min-h-screen bg-gray-50">
-      
-      {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-5">
-        <div className="max-w-6xl mx-auto">
-          
-          {/* Breadcrumb */}
-          <div className="flex items-center gap-2 text-sm text-gray-500 mb-4">
-            <Link to={createPageUrl('ReturnsPortalDashboard')} className="hover:text-violet-600">Retouren</Link>
-            <span>/</span>
-            <Link to={createPageUrl('ReturnsSettings')} className="hover:text-violet-600">Einstellungen</Link>
-            <span>/</span>
-            <span className="text-gray-900 font-medium">Rücksendung</span>
-          </div>
-          
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Link 
-                to={createPageUrl('ReturnsSettings')}
-                className="w-10 h-10 flex items-center justify-center border border-gray-200 rounded-xl hover:bg-gray-50 bg-white"
-              >
-                <ChevronLeft className="w-5 h-5 text-gray-600" />
-              </Link>
-              <div>
-                <h1 className="text-xl font-bold text-gray-900">Rücksendung</h1>
-                <p className="text-sm text-gray-500">
-                  Versandoptionen und Retourenlabels konfigurieren
-                </p>
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 10,
+              marginBottom: 6,
+            }}>
+              <span style={{
+                width: 32, height: 32,
+                background: '#FFFFFF',
+                border: `1px solid ${T.lineFaint}`,
+                borderRadius: 7,
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                flexShrink: 0,
+              }}>
+                <img
+                  src={c.logo}
+                  alt={c.name}
+                  style={{ maxWidth: 22, maxHeight: 22, objectFit: 'contain' }}
+                />
+              </span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{
+                  display: 'flex', alignItems: 'center', gap: 6,
+                  fontSize: 13, fontWeight: 600, color: T.text,
+                }}>
+                  {c.name}
+                  {c.eco && <Badge tone="green">Eco</Badge>}
+                  {isPrimary && <Badge tone="accent">Primär</Badge>}
+                </div>
+              </div>
+              <div onClick={(e) => e.stopPropagation()}>
+                <ToggleCheck
+                  checked={isOn}
+                  onChange={(v) => {
+                    if (!v && isPrimary) { toast.info('Primärer Carrier kann nicht deaktiviert werden.'); return; }
+                    onToggleEnabled(c.id, v);
+                  }}
+                  disabled={isPrimary}
+                />
               </div>
             </div>
-            
-            <button 
-              onClick={handleSave}
-              className="flex items-center gap-2 px-5 py-2.5 bg-green-500 hover:bg-green-600 text-white rounded-xl font-medium transition-colors"
+            <div style={{
+              fontSize: 11.5, color: T.textMuted, lineHeight: 1.5,
+            }}>
+              {c.desc}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ============================================================
+   ReturnAddress — Rücksendeadresse mit Namen (mehrere Lager möglich).
+   ============================================================ */
+function ReturnAddressList({ addresses, onChange }) {
+  const add = () => {
+    onChange([
+      ...addresses,
+      {
+        id: `addr_${Date.now()}`,
+        name: 'Neues Lager',
+        firma: '',
+        strasse: '',
+        plz: '',
+        stadt: '',
+        land: 'Deutschland',
+        isDefault: addresses.length === 0,
+      },
+    ]);
+  };
+  const remove = (id) => {
+    if (addresses.length <= 1) { toast.info('Mindestens eine Adresse erforderlich.'); return; }
+    onChange(addresses.filter((a) => a.id !== id));
+  };
+  const update = (id, patch) => {
+    onChange(addresses.map((a) => a.id === id ? { ...a, ...patch } : a));
+  };
+  const setDefault = (id) => {
+    onChange(addresses.map((a) => ({ ...a, isDefault: a.id === id })));
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {addresses.map((a) => (
+        <div
+          key={a.id}
+          style={{
+            padding: '14px 14px 12px',
+            background: '#FFFFFF',
+            border: `1px solid ${a.isDefault ? 'rgba(99,102,241,0.25)' : T.lineFaint}`,
+            borderRadius: 9,
+          }}
+        >
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 8,
+            marginBottom: 12,
+          }}>
+            <MapPin size={13} color={T.textMuted} strokeWidth={2} />
+            <input
+              type="text"
+              value={a.name}
+              onChange={(e) => update(a.id, { name: e.target.value })}
+              placeholder="Lager-Name"
+              style={{
+                flex: 1, minWidth: 0,
+                fontSize: 13, fontWeight: 600,
+                border: 'none', outline: 'none', padding: 0,
+                background: 'transparent',
+                color: T.text,
+                fontFamily: 'inherit',
+              }}
+            />
+            {a.isDefault ? (
+              <Badge tone="accent">Standard</Badge>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setDefault(a.id)}
+                style={{
+                  fontSize: 11, color: T.accent, fontWeight: 500,
+                  background: 'transparent', border: 'none', cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                Als Standard
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => remove(a.id)}
+              title="Adresse entfernen"
+              style={{
+                width: 24, height: 24,
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                background: 'transparent', border: 'none', borderRadius: 5,
+                color: T.textFaint, cursor: 'pointer',
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.color = '#DC2626')}
+              onMouseLeave={(e) => (e.currentTarget.style.color = T.textFaint)}
             >
-              <Save className="w-4 h-4" />
-              Speichern
+              <Trash2 size={12} strokeWidth={2} />
             </button>
           </div>
-          
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+            gap: 10,
+          }}>
+            <div>
+              <FieldLabel>Firma</FieldLabel>
+              <TextInput value={a.firma} onChange={(v) => update(a.id, { firma: v })} placeholder="Firma" />
+            </div>
+            <div>
+              <FieldLabel>Straße & Nr.</FieldLabel>
+              <TextInput value={a.strasse} onChange={(v) => update(a.id, { strasse: v })} placeholder="Musterstr. 1" />
+            </div>
+            <div>
+              <FieldLabel>PLZ</FieldLabel>
+              <TextInput value={a.plz} onChange={(v) => update(a.id, { plz: v })} placeholder="12345" />
+            </div>
+            <div>
+              <FieldLabel>Stadt</FieldLabel>
+              <TextInput value={a.stadt} onChange={(v) => update(a.id, { stadt: v })} placeholder="Stadt" />
+            </div>
+            <div>
+              <FieldLabel>Land</FieldLabel>
+              <TextInput value={a.land} onChange={(v) => update(a.id, { land: v })} placeholder="Deutschland" />
+            </div>
+          </div>
         </div>
-      </div>
-      
-      {/* Content */}
-      <div className="max-w-6xl mx-auto px-6 py-6 space-y-6">
-        
-        {/* Row 1: DHL Retoure + Selbstversand */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <DHLRetoureCard />
-          <SelbstversandCard 
-            aktiv={selbstversandAktiv}
-            setAktiv={setSelbstversandAktiv}
-            data={selbstversand}
-            setData={setSelbstversand}
-            badgeSprache={badgeSprache}
-            setBadgeSprache={setBadgeSprache}
-          />
+      ))}
+      <button
+        type="button"
+        onClick={add}
+        style={{
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+          padding: '10px 14px',
+          background: T.soft,
+          border: `1px dashed ${T.line}`,
+          borderRadius: 9,
+          fontSize: 12.5, fontWeight: 500,
+          color: T.textMuted,
+          cursor: 'pointer',
+          fontFamily: 'inherit',
+        }}
+        onMouseEnter={(e) => { e.currentTarget.style.background = '#FFFFFF'; e.currentTarget.style.color = T.text; }}
+        onMouseLeave={(e) => { e.currentTarget.style.background = T.soft; e.currentTarget.style.color = T.textMuted; }}
+      >
+        <Plus size={13} strokeWidth={2} />
+        Weitere Adresse
+      </button>
+    </div>
+  );
+}
+
+/* ============================================================
+   SmartRulesEditor — Automatische Carrier-Zuweisung basierend auf
+   Regeln (Artikelwert, Gewicht, Land).
+   ============================================================ */
+function SmartRulesEditor({ rules, onChange, primaryCarrier }) {
+  const addRule = (type) => {
+    onChange([
+      ...rules,
+      {
+        id: `r_${Date.now()}`,
+        type, // 'value' | 'weight' | 'country'
+        operator: type === 'country' ? 'is' : 'gt',
+        value: type === 'country' ? 'DE' : type === 'value' ? 100 : 5,
+        carrier: primaryCarrier || 'dhl',
+      },
+    ]);
+  };
+  const updateRule = (id, patch) => {
+    onChange(rules.map((r) => r.id === id ? { ...r, ...patch } : r));
+  };
+  const removeRule = (id) => {
+    onChange(rules.filter((r) => r.id !== id));
+  };
+
+  const enabledCarriers = CARRIERS; // Alle Carrier als Ziel erlaubt
+
+  return (
+    <div>
+      {rules.length === 0 ? (
+        <div style={{
+          padding: '14px',
+          background: T.soft,
+          border: `1px dashed ${T.line}`,
+          borderRadius: 8,
+          fontSize: 12, color: T.textMuted, textAlign: 'center',
+          lineHeight: 1.5,
+        }}>
+          Keine Auto-Regeln. Der primäre Carrier wird für alle Retouren verwendet.
         </div>
-        
-        {/* Row 2: Eigene Versandoptionen */}
-        <EigeneVersandoptionenCard 
-          optionen={versandoptionen}
-          setOptionen={setVersandoptionen}
-        />
-        
+      ) : (
+        <div style={{
+          display: 'flex', flexDirection: 'column', gap: 8,
+        }}>
+          {rules.map((r) => {
+            const TypeIcon = r.type === 'value' ? Euro : r.type === 'weight' ? Scale : MapPin;
+            return (
+              <div
+                key={r.id}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 8,
+                  padding: '10px 12px',
+                  background: '#FFFFFF',
+                  border: `1px solid ${T.lineFaint}`,
+                  borderRadius: 8,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 5,
+                  padding: '2px 8px',
+                  background: T.soft,
+                  border: `1px solid ${T.line}`,
+                  borderRadius: 5,
+                  fontSize: 11, fontWeight: 500,
+                  color: T.textMuted,
+                }}>
+                  <TypeIcon size={11} strokeWidth={2} />
+                  Wenn {r.type === 'value' ? 'Artikelwert' : r.type === 'weight' ? 'Gewicht' : 'Land'}
+                </span>
+                <select
+                  value={r.operator}
+                  onChange={(e) => updateRule(r.id, { operator: e.target.value })}
+                  style={{
+                    height: 26, padding: '0 8px',
+                    border: `1px solid ${T.line}`,
+                    borderRadius: 5,
+                    fontSize: 12, color: T.textBody,
+                    background: '#FFFFFF', fontFamily: 'inherit',
+                  }}
+                >
+                  {r.type === 'country'
+                    ? <><option value="is">=</option><option value="not">≠</option></>
+                    : <><option value="gt">&gt;</option><option value="lt">&lt;</option><option value="eq">=</option></>
+                  }
+                </select>
+                <input
+                  type={r.type === 'country' ? 'text' : 'number'}
+                  value={r.value}
+                  onChange={(e) => updateRule(r.id, { value: r.type === 'country' ? e.target.value : parseFloat(e.target.value) || 0 })}
+                  style={{
+                    height: 26, padding: '0 8px',
+                    border: `1px solid ${T.line}`,
+                    borderRadius: 5,
+                    fontSize: 12,
+                    color: T.text, outline: 'none',
+                    width: r.type === 'country' ? 64 : 70,
+                    fontFamily: 'inherit',
+                    fontVariantNumeric: 'tabular-nums',
+                    textAlign: 'right',
+                  }}
+                />
+                <span style={{ fontSize: 11.5, color: T.textFaint }}>
+                  {r.type === 'value' ? '€' : r.type === 'weight' ? 'kg' : ''}
+                </span>
+                <span style={{
+                  fontSize: 11.5, color: T.textMuted,
+                  padding: '0 4px',
+                }}>→</span>
+                <select
+                  value={r.carrier}
+                  onChange={(e) => updateRule(r.id, { carrier: e.target.value })}
+                  style={{
+                    height: 26, padding: '0 8px',
+                    border: `1px solid ${T.line}`,
+                    borderRadius: 5,
+                    fontSize: 12, color: T.textBody,
+                    background: '#FFFFFF', fontFamily: 'inherit',
+                  }}
+                >
+                  {enabledCarriers.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                  <option value="self">Selbstversand</option>
+                </select>
+                <div style={{ flex: 1 }} />
+                <button
+                  type="button"
+                  onClick={() => removeRule(r.id)}
+                  title="Regel entfernen"
+                  style={{
+                    width: 22, height: 22,
+                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    background: 'transparent', border: 'none', borderRadius: 5,
+                    color: T.textFaint, cursor: 'pointer',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.color = '#DC2626')}
+                  onMouseLeave={(e) => (e.currentTarget.style.color = T.textFaint)}
+                >
+                  <Trash2 size={11} strokeWidth={2} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <div style={{
+        marginTop: 10,
+        display: 'flex', gap: 6, flexWrap: 'wrap',
+      }}>
+        {[
+          { t: 'value',   label: 'Artikelwert', icon: Euro },
+          { t: 'weight',  label: 'Gewicht',     icon: Scale },
+          { t: 'country', label: 'Land',        icon: MapPin },
+        ].map((x) => (
+          <button
+            key={x.t}
+            type="button"
+            onClick={() => addRule(x.t)}
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 5,
+              height: 26, padding: '0 10px',
+              background: '#FFFFFF',
+              border: `1px solid ${T.line}`,
+              borderRadius: 6,
+              fontSize: 11.5, fontWeight: 500,
+              color: T.textBody, cursor: 'pointer',
+              fontFamily: 'inherit',
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = T.soft)}
+            onMouseLeave={(e) => (e.currentTarget.style.background = '#FFFFFF')}
+          >
+            <Plus size={10} strokeWidth={2.4} />
+            <x.icon size={11} strokeWidth={2} color={T.textMuted} />
+            {x.label}
+          </button>
+        ))}
       </div>
     </div>
+  );
+}
+
+/* ============================================================
+   CustomShippingOptions — eigene Versandmethoden (z. B. Abholung,
+   Filiale) mit multilingualer Badge-Bearbeitung.
+   ============================================================ */
+function CustomShippingOptions({ options, onChange }) {
+  const [openIds, setOpenIds] = useState([]);
+
+  const add = () => {
+    const id = `co_${Date.now()}`;
+    onChange([
+      ...options,
+      {
+        id,
+        titel: { de: 'Neue Versandoption' },
+        beschreibung: { de: '' },
+        badge: { de: '' },
+        kostenlos: true,
+        aktiv: true,
+      },
+    ]);
+    setOpenIds((ids) => [...ids, id]);
+  };
+  const update = (id, patch) => {
+    onChange(options.map((o) => o.id === id ? { ...o, ...patch } : o));
+  };
+  const remove = (id) => {
+    onChange(options.filter((o) => o.id !== id));
+  };
+  const toggle = (id) => {
+    setOpenIds((ids) => ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
+  };
+
+  return (
+    <div>
+      {options.length === 0 ? (
+        <div style={{
+          padding: '16px',
+          background: T.soft,
+          border: `1px dashed ${T.line}`,
+          borderRadius: 8,
+          fontSize: 12, color: T.textMuted, textAlign: 'center',
+          lineHeight: 1.5,
+        }}>
+          Noch keine eigenen Versandoptionen. Lege z.&nbsp;B. „Abholung im Store" an.
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {options.map((o) => (
+            <CustomOptionCard
+              key={o.id}
+              option={o}
+              open={openIds.includes(o.id)}
+              onToggle={() => toggle(o.id)}
+              onUpdate={(patch) => update(o.id, patch)}
+              onDelete={() => remove(o.id)}
+            />
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={add}
+        style={{
+          marginTop: 10,
+          display: 'inline-flex', alignItems: 'center', gap: 6,
+          height: 32, padding: '0 12px',
+          background: '#FFFFFF',
+          border: `1px solid ${T.line}`,
+          borderRadius: 8,
+          fontSize: 12.5, fontWeight: 500,
+          color: T.textBody,
+          cursor: 'pointer', fontFamily: 'inherit',
+        }}
+        onMouseEnter={(e) => (e.currentTarget.style.background = T.soft)}
+        onMouseLeave={(e) => (e.currentTarget.style.background = '#FFFFFF')}
+      >
+        <Plus size={13} strokeWidth={2} />
+        Versandoption hinzufügen
+      </button>
+    </div>
+  );
+}
+
+function CustomOptionCard({ option, open, onToggle, onUpdate, onDelete }) {
+  const [lang, setLang] = useState('de');
+  const titel = option.titel?.[lang] || '';
+  const desc = option.beschreibung?.[lang] || '';
+  const badge = option.badge?.[lang] || '';
+  const deTitel = option.titel?.de || '';
+  const deDesc = option.beschreibung?.de || '';
+  const deBadge = option.badge?.de || '';
+
+  return (
+    <div style={{
+      background: '#FFFFFF',
+      border: `1px solid ${T.line}`,
+      borderRadius: 9,
+      overflow: 'hidden',
+    }}>
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: 10,
+        padding: '10px 14px',
+        cursor: 'pointer',
+      }} onClick={onToggle}>
+        <div onClick={(e) => e.stopPropagation()}>
+          <ToggleCheck checked={!!option.aktiv} onChange={(v) => onUpdate({ aktiv: v })} />
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{
+            fontSize: 13, fontWeight: 500,
+            color: T.text,
+            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          }}>
+            {deTitel || 'Versandoption'}
+          </div>
+          {deBadge && (
+            <div style={{ fontSize: 11, color: T.textMuted, marginTop: 2 }}>
+              Badge: {deBadge}
+            </div>
+          )}
+        </div>
+        {option.kostenlos && <Badge tone="green">Kostenlos</Badge>}
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onDelete(); }}
+          title="Entfernen"
+          style={{
+            width: 24, height: 24,
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+            background: 'transparent', border: 'none', borderRadius: 5,
+            color: T.textFaint, cursor: 'pointer',
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = '#DC2626')}
+          onMouseLeave={(e) => (e.currentTarget.style.color = T.textFaint)}
+        >
+          <Trash2 size={12} strokeWidth={2} />
+        </button>
+      </div>
+
+      {open && (
+        <div style={{
+          padding: '14px',
+          borderTop: `1px solid ${T.lineFaint}`,
+          background: T.soft,
+        }}>
+          <div style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            gap: 12, marginBottom: 12, flexWrap: 'wrap',
+          }}>
+            <FlagLanguageTabs value={lang} onChange={setLang} translations={option.titel} size="sm" />
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              fontSize: 12, color: T.textMuted,
+            }}>
+              Kostenlos
+              <ToggleCheck checked={!!option.kostenlos} onChange={(v) => onUpdate({ kostenlos: v })} />
+            </div>
+          </div>
+          <div style={{
+            display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gap: 10,
+          }}>
+            <div>
+              <FieldLabel hint={lang !== 'de' && !titel ? `DE: ${deTitel}` : undefined}>Titel</FieldLabel>
+              <TextInput
+                value={titel}
+                onChange={(v) => onUpdate({ titel: { ...(option.titel || {}), [lang]: v } })}
+                placeholder={lang === 'de' ? 'z. B. Abholung im Store' : deTitel}
+              />
+            </div>
+            <div>
+              <FieldLabel hint={lang !== 'de' && !badge ? `DE: ${deBadge}` : 'optional'}>Badge</FieldLabel>
+              <TextInput
+                value={badge}
+                onChange={(v) => onUpdate({ badge: { ...(option.badge || {}), [lang]: v } })}
+                placeholder={lang === 'de' ? 'z. B. Schnell & kostenlos' : deBadge}
+              />
+            </div>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <FieldLabel hint={lang !== 'de' && !desc ? `DE: ${deDesc}` : undefined}>Beschreibung</FieldLabel>
+              <TextArea
+                value={desc}
+                onChange={(v) => onUpdate({ beschreibung: { ...(option.beschreibung || {}), [lang]: v } })}
+                placeholder={lang === 'de' ? 'Kurze Erklärung für den Kunden …' : deDesc}
+                rows={2}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ============================================================
+   MAIN PAGE
+   ============================================================ */
+export default function ReturnsShipping() {
+  const qc = useQueryClient();
+  const ws = useWorkspace();
+
+  const data = useQuery({
+    queryKey: ['rps', ws.data?.id],
+    enabled: !!ws.data?.id,
+    queryFn: async () => (await api.entities.ReturnsPortalSettings.filter({ workspace_id: ws.data.id }))[0],
+  });
+
+  const [state, setState] = useState({
+    primaryCarrier: 'dhl',
+    enabledCarriers: { dhl: true, hermes: false, dpd: false },
+    carrierConfig: { dhl: { accountId: '', participationNumber: '' } },
+    addresses: [
+      {
+        id: 'addr_1', name: 'Hauptlager',
+        firma: '', strasse: '', plz: '', stadt: '', land: 'Deutschland',
+        isDefault: true,
+      },
+    ],
+    smartRules: [],
+    selbstversandAktiv: true,
+    selbstversandAnweisungen: '',
+    selbstversandBadge: { de: 'Keine Abzüge', en: '', fr: '', es: '', it: '', nl: '' },
+    ecoTracking: false,
+    customOptions: [],
+  });
+
+  useEffect(() => {
+    const local = loadLocal();
+    if (local) setState((s) => ({ ...s, ...local }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (data.data?.shipping) setState((s) => ({ ...s, ...data.data.shipping }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.data?.id]);
+
+  const patch = (p) => setState((s) => ({ ...s, ...p }));
+  const patchCarrierConfig = (cid, p) => setState((s) => ({
+    ...s, carrierConfig: { ...s.carrierConfig, [cid]: { ...(s.carrierConfig?.[cid] || {}), ...p } },
+  }));
+
+  const save = useMutation({
+    mutationFn: async () => {
+      saveLocalObj(state);
+      try {
+        window.dispatchEvent(new CustomEvent('returns-portal:settings-updated', {
+          detail: { shipping: state },
+        }));
+      } catch {}
+      let wid = ws.data?.id;
+      if (!wid) return { local: true };
+      try {
+        const payload = { shipping: state };
+        if (data.data) await api.entities.ReturnsPortalSettings.update(data.data.id, payload);
+        else await api.entities.ReturnsPortalSettings.create({ ...payload, workspace_id: wid });
+        return { local: true, remote: true };
+      } catch {
+        return { local: true, remote: false };
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['rps', ws.data?.id] });
+      baselineRef.current = JSON.stringify(state);
+      toast.success('Einstellungen gespeichert');
+    },
+    onError: (err) => toast.error(err?.message || 'Speichern fehlgeschlagen'),
+  });
+
+  const baselineRef = useRef(null);
+  if (baselineRef.current === null) baselineRef.current = JSON.stringify(state);
+  const hasChanges = JSON.stringify(state) !== baselineRef.current;
+
+  const [selbstLang, setSelbstLang] = useState('de');
+
+  return (
+    <SettingsPageShell
+      eyebrow="Einstellungen · Versand"
+      title="Rücksendung"
+      description="Welche Versandwege stehen zur Verfügung, und welcher wird wann automatisch gewählt?"
+      onSave={() => save.mutate()}
+      isSaving={save.isPending}
+      hasChanges={hasChanges}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+
+        {/* CARRIERS */}
+        <SettingsSection
+          title="Versanddienstleister"
+          description="Wähle den primären Carrier — weitere Anbieter lassen sich für Auto-Regeln aktivieren."
+        >
+          <SettingsIsland padding={16}>
+            <CarrierGrid
+              primary={state.primaryCarrier}
+              onPrimaryChange={(c) => patch({ primaryCarrier: c, enabledCarriers: { ...state.enabledCarriers, [c]: true } })}
+              enabled={state.enabledCarriers}
+              onToggleEnabled={(c, v) => patch({ enabledCarriers: { ...state.enabledCarriers, [c]: v } })}
+            />
+            <div style={{
+              marginTop: 14,
+              padding: '10px 12px',
+              background: T.soft,
+              border: `1px solid ${T.line}`,
+              borderRadius: 8,
+              display: 'flex', alignItems: 'flex-start', gap: 8,
+              fontSize: 12, color: T.textBody, lineHeight: 1.5,
+            }}>
+              <Info size={13} color={T.textMuted} strokeWidth={2} style={{ marginTop: 1, flexShrink: 0 }} />
+              <div>
+                Um automatisch Retourenlabels zu erzeugen, verbinde den Carrier in den{' '}
+                <Link to={createPageUrl('Integrations')} style={{ color: T.accent, fontWeight: 500 }}>
+                  Integrationen
+                </Link>.
+              </div>
+            </div>
+          </SettingsIsland>
+        </SettingsSection>
+
+        {/* SMART RULES */}
+        <SettingsSection
+          title="Smart-Zuweisung"
+          description="Automatisch den passenden Carrier wählen — abhängig von Artikelwert, Gewicht oder Land."
+        >
+          <SettingsIsland padding={16}>
+            <SmartRulesEditor
+              rules={state.smartRules || []}
+              onChange={(rules) => patch({ smartRules: rules })}
+              primaryCarrier={state.primaryCarrier}
+            />
+          </SettingsIsland>
+        </SettingsSection>
+
+        {/* ADDRESSES */}
+        <SettingsSection
+          title="Rücksendeadressen"
+          description="Einer oder mehrere Rücksende-Standorte — der Standard gilt für alle Retouren ohne explizite Regel."
+        >
+          <SettingsIsland padding={16}>
+            <ReturnAddressList
+              addresses={state.addresses || []}
+              onChange={(a) => patch({ addresses: a })}
+            />
+          </SettingsIsland>
+        </SettingsSection>
+
+        {/* SELBSTVERSAND */}
+        <SettingsSection
+          title="Selbstversand"
+          description="Kunde bringt das Paket selbst zur Post — ohne automatisches Label von uns."
+        >
+          <SettingsIsland padding={18}>
+            <RulePill
+              title="Selbstversand erlauben"
+              description="Der Kunde sieht im Portal die Option, selbst zu versenden."
+              checked={!!state.selbstversandAktiv}
+              onChange={(v) => patch({ selbstversandAktiv: v })}
+            >
+              <div style={{ marginTop: 4 }}>
+                <div style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  gap: 12, marginBottom: 10, flexWrap: 'wrap',
+                }}>
+                  <FlagLanguageTabs
+                    value={selbstLang}
+                    onChange={setSelbstLang}
+                    translations={state.selbstversandBadge}
+                    size="sm"
+                  />
+                </div>
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 240px)',
+                  gap: 10,
+                }}>
+                  <div>
+                    <FieldLabel hint="wird im Portal gezeigt">Anweisungen</FieldLabel>
+                    <TextArea
+                      value={state.selbstversandAnweisungen || ''}
+                      onChange={(v) => patch({ selbstversandAnweisungen: v })}
+                      placeholder="Bitte ausreichend frankieren und an die oben genannte Adresse senden."
+                      rows={2}
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel hint={selbstLang !== 'de' ? `DE: ${state.selbstversandBadge?.de || ''}` : 'optional'}>
+                      Badge
+                    </FieldLabel>
+                    <TextInput
+                      value={state.selbstversandBadge?.[selbstLang] || ''}
+                      onChange={(v) => patch({
+                        selbstversandBadge: { ...(state.selbstversandBadge || {}), [selbstLang]: v },
+                      })}
+                      placeholder={selbstLang === 'de' ? 'z. B. Keine Abzüge' : state.selbstversandBadge?.de || ''}
+                    />
+                  </div>
+                </div>
+              </div>
+            </RulePill>
+          </SettingsIsland>
+        </SettingsSection>
+
+        {/* ECO */}
+        <SettingsSection
+          title={
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              Nachhaltigkeit
+              <Badge tone="green">Neu</Badge>
+            </span>
+          }
+          description="Kompensiere CO₂ jeder Retouren-Sendung automatisch — der Kunde sieht ein Eco-Badge im Portal."
+        >
+          <SettingsIsland padding={18}>
+            <RulePill
+              title="Klimaneutral versenden"
+              description={'Pro Paket ein kleiner CO₂-Beitrag. Der Kunde sieht automatisch den „klimaneutral"-Hinweis.'}
+              checked={!!state.ecoTracking}
+              onChange={(v) => patch({ ecoTracking: v })}
+            />
+          </SettingsIsland>
+        </SettingsSection>
+
+        {/* CUSTOM OPTIONS */}
+        <SettingsSection
+          title="Eigene Versandoptionen"
+          description="Abholungen, Filial-Rückgabe oder Sonderwege — alles, was nicht zu Carriern passt."
+        >
+          <SettingsIsland padding={16}>
+            <CustomShippingOptions
+              options={state.customOptions || []}
+              onChange={(c) => patch({ customOptions: c })}
+            />
+          </SettingsIsland>
+        </SettingsSection>
+      </div>
+    </SettingsPageShell>
   );
 }

@@ -22,7 +22,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 import WaitNodePanel from './WaitNodePanel';
 import EmailNodePanel from './EmailNodePanel';
 import ConditionNodePanel from './ConditionNodePanel';
@@ -550,7 +550,7 @@ export default function PartialRefundFlowBuilder({ flow, onBack }) {
 
     const loadSettings = async () => {
       try {
-        const allSettings = await base44.entities.GlobalSettings.list();
+        const allSettings = await api.entities.GlobalSettings.list();
         if (allSettings.length > 0 && allSettings[0].partial_refund_settings?.tiers?.length > 0) {
           const prs = allSettings[0].partial_refund_settings;
           const tiers = prs.tiers.map(t => ({
@@ -632,7 +632,7 @@ export default function PartialRefundFlowBuilder({ flow, onBack }) {
     }
     setSaving(true);
     try {
-      const allSettings = await base44.entities.GlobalSettings.list();
+      const allSettings = await api.entities.GlobalSettings.list();
       
       // Convert tree to tiers (simplified)
       const emailNodes = nodes.filter(n => n.type === 'email');
@@ -672,9 +672,9 @@ export default function PartialRefundFlowBuilder({ flow, onBack }) {
       };
 
       if (allSettings.length > 0) {
-        await base44.entities.GlobalSettings.update(allSettings[0].id, { partial_refund_settings: partialRefundSettings });
+        await api.entities.GlobalSettings.update(allSettings[0].id, { partial_refund_settings: partialRefundSettings });
       } else {
-        await base44.entities.GlobalSettings.create({ partial_refund_settings: partialRefundSettings });
+        await api.entities.GlobalSettings.create({ partial_refund_settings: partialRefundSettings });
       }
       
       setHasChanges(false);

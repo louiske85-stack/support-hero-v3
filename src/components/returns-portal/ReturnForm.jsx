@@ -1,6 +1,6 @@
 import React from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -22,7 +22,7 @@ export default function ReturnForm({ onSubmitted, defaults }) {
   });
 
   const createMutation = useMutation({
-    mutationFn: (payload) => base44.entities.ReturnRequest.create(payload),
+    mutationFn: (payload) => api.entities.ReturnRequest.create(payload),
     onSuccess: (data) => onSubmitted?.(data),
   });
 
@@ -31,7 +31,7 @@ export default function ReturnForm({ onSubmitted, defaults }) {
     if (!files.length) return;
     const urls = [];
     for (const f of files) {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file: f });
+      const { file_url } = await api.integrations.Core.UploadFile({ file: f });
       urls.push(file_url);
     }
     setForm((v) => ({ ...v, photos: [...v.photos, ...urls] }));

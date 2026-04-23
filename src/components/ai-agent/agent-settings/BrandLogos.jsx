@@ -158,6 +158,66 @@ export function PhotoAILogo({ size = 34 }) {
   );
 }
 
+/* ── Interne KI-Skills: gleiches Gradient-Framing wie PhotoAILogo,
+      mit eigenem Glyph in der Mitte ── */
+function AILogoShell({ size, children }) {
+  return (
+    <div style={{
+      width: size, height: size, borderRadius: size * 0.22,
+      background: 'linear-gradient(135deg, #8B5CF6 0%, #6366F1 55%, #06B6D4 100%)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.25)',
+      flexShrink: 0,
+    }}>
+      <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none">
+        {children}
+        {/* dieselbe Sparkle wie bei PhotoAILogo — signalisiert „KI" */}
+        <path d="M19 5 l0.6 1.6 L21 7 l-1.4 0.4 L19 9 l-0.5 -1.6 L17 7 l1.5 -0.4 z" fill="#FFFFFF"/>
+      </svg>
+    </div>
+  );
+}
+
+export function PriorityLogo({ size = 34 }) {
+  return (
+    <AILogoShell size={size}>
+      {/* Flagge — Priorität */}
+      <path d="M6 4 V21" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round"/>
+      <path d="M6 5 H15 L13.5 8.5 L15 12 H6 Z"
+        stroke="#FFFFFF" strokeWidth="1.6" fill="none" strokeLinejoin="round" strokeLinecap="round"/>
+    </AILogoShell>
+  );
+}
+
+export function CategoryLogo({ size = 34 }) {
+  return (
+    <AILogoShell size={size}>
+      {/* Tag-Form — Kategorisierung */}
+      <path d="M12 4 H18 A1 1 0 0 1 19 5 V11 L10 20 L3 13 Z"
+        stroke="#FFFFFF" strokeWidth="1.6" fill="none" strokeLinejoin="round" strokeLinecap="round"/>
+      <circle cx="15" cy="8" r="1.1" fill="#FFFFFF"/>
+    </AILogoShell>
+  );
+}
+
+export function DuplicateLogo({ size = 34 }) {
+  return (
+    <AILogoShell size={size}>
+      {/* Zwei versetzte Rechtecke — Duplikat/Kopie */}
+      <rect x="8" y="3" width="11" height="11" rx="2"
+        stroke="#FFFFFF" strokeWidth="1.6" fill="none"/>
+      <rect x="4" y="8" width="11" height="11" rx="2"
+        stroke="#FFFFFF" strokeWidth="1.6" fill="url(#dupFill)"/>
+      <defs>
+        <linearGradient id="dupFill" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#6366F1"/>
+          <stop offset="1" stopColor="#06B6D4"/>
+        </linearGradient>
+      </defs>
+    </AILogoShell>
+  );
+}
+
 export const BRAND_LOGOS = {
   'Shopify': ShopifyLogo,
   'DHL': DHLLogo,
@@ -165,4 +225,7 @@ export const BRAND_LOGOS = {
   'DPD': DPDLogo,
   '17Track': Track17Logo,
   'Bildanalyse': PhotoAILogo,
+  'Priorisierung': PriorityLogo,
+  'Kategorisierung': CategoryLogo,
+  'Duplikat-Prüfung': DuplicateLogo,
 };

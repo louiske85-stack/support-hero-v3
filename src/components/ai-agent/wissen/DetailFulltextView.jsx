@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { Search, Download, RefreshCw, Loader2, FileText, Calendar, Type, Layers, ChevronUp, ChevronDown, Info } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 import { useToast } from '@/components/ui/use-toast';
 
 const card = { background: '#FFF', border: '1px solid #E2E8F0', borderRadius: 12, boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' };
@@ -183,7 +183,7 @@ export default function DetailFulltextView({ source, onConvertToQa }) {
       }
       const htmlParts = [];
       for (const chunk of textChunks) {
-        const htmlResult = await base44.integrations.Core.InvokeLLM({
+        const htmlResult = await api.integrations.Core.InvokeLLM({
           prompt: `Du bist ein Dokument-Formatierer. Wandle den folgenden extrahierten PDF-Text in sauberes, semantisches HTML um.
 
 REGELN:
@@ -207,7 +207,7 @@ ${chunk}`,
 
       const newHtml = htmlParts.join('\n<hr>\n');
       if (newHtml && newHtml.trim().length > 50) {
-        await base44.entities.KnowledgeSource.update(source.id, {
+        await api.entities.KnowledgeSource.update(source.id, {
           full_text_html: newHtml,
         });
         toast({ title: 'Inhalt wurde neu formatiert' });

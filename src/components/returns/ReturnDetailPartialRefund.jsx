@@ -23,7 +23,7 @@ import {
   Send,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 import VorabInfoSection from './VorabInfoSection';
 
 // ============ MOCK DATA ============
@@ -385,7 +385,7 @@ export default function ReturnDetailPartialRefund({ returnData, einstellungen })
   useEffect(() => {
     const loadSettings = async () => {
       try {
-        const allSettings = await base44.entities.GlobalSettings.list();
+        const allSettings = await api.entities.GlobalSettings.list();
         if (allSettings.length > 0 && allSettings[0].partial_refund_settings) {
           setLoadedSettings(allSettings[0].partial_refund_settings);
         }

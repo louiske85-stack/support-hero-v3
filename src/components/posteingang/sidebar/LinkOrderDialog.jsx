@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Search, Hash, Mail } from 'lucide-react';
 
 export default function LinkOrderDialog({ onClose, onLink }) {
@@ -7,13 +7,27 @@ export default function LinkOrderDialog({ onClose, onLink }) {
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState([]);
   const [error, setError] = useState('');
+  const searchTimerRef = useRef(null);
 
-  const handleSearch = async (e) => {
-    e?.preventDefault();
-    const v = value.trim();
-    if (!v) return;
+  // W12: Esc schließt den Dialog.
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  // F31: Auto-Search nach 300ms Idle — User muss nicht Enter drücken.
+  useEffect(() => {
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    if (!value.trim()) { setResults([]); setError(''); return; }
+    searchTimerRef.current = setTimeout(() => {
+      doSearch(value.trim());
+    }, 300);
+    return () => { if (searchTimerRef.current) clearTimeout(searchTimerRef.current); };
+  }, [value, mode]);
+
+  const doSearch = (v) => {
     setError('');
-
     if (mode === 'number') {
       const digits = v.replace(/[#\s]/g, '');
       if (!/^\d+$/.test(digits)) {
@@ -24,14 +38,12 @@ export default function LinkOrderDialog({ onClose, onLink }) {
       setLoading(true);
       setTimeout(() => {
         setResults([
-          { id: digits, number: `#${digits}`, date: '04.04.2026', total: '22.99 USD', customer: 'louis.kessler@gmx.de' },
+          { id: digits, number: `#${digits}`, date: new Date().toLocaleDateString('de-DE'), total: '22,99 €', customer: 'louis.kessler@example.de' },
         ]);
         setLoading(false);
-      }, 300);
+      }, 200);
       return;
     }
-
-    // email mode
     const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRe.test(v)) {
       setResults([]);
@@ -41,11 +53,18 @@ export default function LinkOrderDialog({ onClose, onLink }) {
     setLoading(true);
     setTimeout(() => {
       setResults([
-        { id: `email-${v}-1`, number: '#1019', date: '04.04.2026', total: '22.99 USD', customer: v },
-        { id: `email-${v}-2`, number: '#987',  date: '12.03.2026', total: '48.50 USD', customer: v },
+        { id: `email-${v}-1`, number: '#1019', date: '04.04.2026', total: '22,99 €', customer: v },
+        { id: `email-${v}-2`, number: '#987',  date: '12.03.2026', total: '48,50 €', customer: v },
       ]);
       setLoading(false);
-    }, 300);
+    }, 200);
+  };
+
+  const handleSearch = (e) => {
+    e?.preventDefault();
+    const v = value.trim();
+    if (!v) return;
+    doSearch(v);
   };
 
   return (
@@ -54,13 +73,13 @@ export default function LinkOrderDialog({ onClose, onLink }) {
       <div role="dialog" style={{
         position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%,-50%)',
         width: 'min(460px, 92vw)', background: '#FFF',
-        border: '1px solid #E2E8F0', borderRadius: 14,
-        boxShadow: '0 20px 40px rgba(15,23,42,0.18)',
+        border: '1px solid #E2E8F0', borderRadius: 12,
+        boxShadow: '0 1px 2px rgba(15,23,42,0.04), 0 12px 32px rgba(15,23,42,0.12)',
         zIndex: 81, overflow: 'hidden',
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px', borderBottom: '1px solid #F1F5F9' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid #F1F5F9' }}>
           <div>
-            <div style={{ fontSize: 15, fontWeight: 600, color: '#0F172A' }}>Bestellung verknüpfen</div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: '#0F172A', letterSpacing: '-0.005em' }}>Bestellung verknüpfen</div>
             <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>Suche nach Bestellnummer oder E-Mail-Adresse.</div>
           </div>
           <button onClick={onClose} style={{ width: 28, height: 28, border: 'none', background: 'transparent', cursor: 'pointer', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
@@ -81,11 +100,11 @@ export default function LinkOrderDialog({ onClose, onLink }) {
                 style={{
                   flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                   padding: '7px 10px', borderRadius: 6, border: 'none', cursor: 'pointer',
-                  fontSize: 13, fontWeight: 500,
+                  fontSize: 13, fontWeight: 500, fontFamily: 'inherit',
                   background: mode === k ? '#FFFFFF' : 'transparent',
                   color: mode === k ? '#0F172A' : '#64748B',
                   boxShadow: mode === k ? '0 1px 2px rgba(15,23,42,0.06)' : 'none',
-                  transition: 'all 100ms',
+                  transition: 'background 120ms, color 120ms, box-shadow 120ms',
                 }}>
                 <Icon size={13} strokeWidth={1.8} />
                 {label}
@@ -113,8 +132,10 @@ export default function LinkOrderDialog({ onClose, onLink }) {
           {/* Results */}
           <div style={{ marginTop: 14, minHeight: 60 }}>
             {loading && <div style={{ fontSize: 13, color: '#94A3B8' }}>Suche läuft…</div>}
-            {!loading && results.length === 0 && value && !error && (
-              <div style={{ fontSize: 13, color: '#94A3B8' }}>Drücke Enter, um zu suchen.</div>
+            {!loading && results.length === 0 && !value && (
+              <div style={{ fontSize: 12, color: '#CBD5E1', textAlign: 'center', padding: '10px 0' }}>
+                Tippe eine {mode === 'number' ? 'Bestellnummer' : 'E-Mail'}, um Treffer zu sehen.
+              </div>
             )}
             {!loading && results.map(r => (
               <button key={r.id} onClick={() => { onLink(r); onClose(); }}

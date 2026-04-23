@@ -3,7 +3,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { base44 } from "@/api/base44Client";
+import api from "@/api/apiClient";
+import { uid } from "@/lib/uid";
 import { Upload } from "lucide-react";
 
 export default function UploadSopDialog({ open, onOpenChange, onAdd, defaultCategory }) {
@@ -24,10 +25,10 @@ export default function UploadSopDialog({ open, onOpenChange, onAdd, defaultCate
     if (!file || !title.trim()) return;
     setUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const { file_url } = await api.integrations.Core.UploadFile({ file });
       const now = new Date().toISOString();
       const newDoc = {
-        id: `${Date.now()}_${Math.random().toString(36).slice(2,7)}`,
+        id: uid('sop'),
         title: title.trim(),
         type: "PDF",
         status: "active",

@@ -33,41 +33,45 @@ function KpiCard({ label, value, subtext, Icon, iconColor, iconBg, badge, alert 
 
 export default function AgentKpiRow({ data }) {
   const { autopilotStatus, coveragePct, avgConfidencePct, needsReview } = data || {};
+  const noData = !data;
+
+  const pct = (v) => (typeof v === 'number' ? `${v}%` : '—');
+  const num = (v) => (typeof v === 'number' ? String(v) : '—');
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <KpiCard 
-        label="Autopilot" 
-        value={autopilotStatus || "Aus"} 
-        Icon={Sparkles} 
-        iconColor="text-violet-600" 
+      <KpiCard
+        label="Autopilot"
+        value={autopilotStatus || (noData ? '—' : 'Aus')}
+        Icon={Sparkles}
+        iconColor="text-violet-600"
         iconBg="bg-violet-100"
         badge={autopilotStatus === "Aktiv" ? { text: 'Aktiv', color: 'green' } : null}
       />
-      <KpiCard 
-        label="Abdeckung" 
-        value={`${coveragePct ?? 0}%`} 
-        subtext="Tickets mit SOP" 
-        Icon={Shield} 
-        iconColor="text-blue-600" 
+      <KpiCard
+        label="Abdeckung"
+        value={pct(coveragePct)}
+        subtext="Tickets mit SOP"
+        Icon={Shield}
+        iconColor="text-blue-600"
         iconBg="bg-blue-100"
       />
-      <KpiCard 
-        label="Konfidenz" 
-        value={`${avgConfidencePct ?? 0}%`} 
-        subtext="letzte 7 Tage" 
-        Icon={Target} 
-        iconColor="text-green-600" 
+      <KpiCard
+        label="Konfidenz"
+        value={pct(avgConfidencePct)}
+        subtext="letzte 7 Tage"
+        Icon={Target}
+        iconColor="text-green-600"
         iconBg="bg-green-100"
       />
-      <KpiCard 
-        label="Needs Review" 
-        value={needsReview ?? 0} 
-        subtext="ungeklärte Fälle" 
-        Icon={AlertCircle} 
-        iconColor="text-amber-600" 
+      <KpiCard
+        label="Needs Review"
+        value={num(needsReview)}
+        subtext="ungeklärte Fälle"
+        Icon={AlertCircle}
+        iconColor="text-amber-600"
         iconBg="bg-amber-100"
-        alert
+        alert={typeof needsReview === 'number' && needsReview > 0}
       />
     </div>
   );

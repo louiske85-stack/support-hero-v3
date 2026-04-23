@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { 
+import {
   Settings, Truck, RotateCcw, CreditCard, AlertTriangle, Package,
   ChevronDown, Lightbulb, Sparkles, Link, ShoppingBag, ShoppingCart,
-  CheckCircle, RefreshCw, Check, AlertCircle, X
+  CheckCircle, RefreshCw, Check, AlertCircle, X, Save
 } from 'lucide-react';
 
 // Wiederverwendbare Frage-Komponente
@@ -809,14 +809,28 @@ export default function SetupWizardNew({ open, onOpenChange, onComplete }) {
           >
             Später fortsetzen
           </button>
-          <button 
+          <button
+            type="button"
             onClick={() => {
               if (onComplete) onComplete(answers);
               onOpenChange(false);
             }}
-            className="px-6 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-medium"
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              height: 32, padding: '0 12px',
+              fontSize: 12, fontWeight: 500,
+              color: '#FFFFFF',
+              background: '#6366F1',
+              border: 'none', borderRadius: 6,
+              cursor: 'pointer',
+              boxShadow: '0 1px 2px rgba(99,102,241,0.25)',
+              transition: 'background 120ms ease',
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = '#4F46E5')}
+            onMouseLeave={(e) => (e.currentTarget.style.background = '#6366F1')}
           >
-            Speichern & Schließen
+            <Save size={14} strokeWidth={1.8} />
+            Speichern
           </button>
         </div>
       </div>

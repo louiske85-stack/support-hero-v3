@@ -1,12 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { CheckCircle, Circle, Send } from 'lucide-react';
+import { Send, CheckCircle, FileText, Clock } from 'lucide-react';
 
-const OPTIONS = [
-  { key: 'send_close', label: 'Senden & Schließen', icon: 'radio' },
-  { key: 'send_open', label: 'Senden & Offen lassen', icon: 'radio' },
-];
-
-export default function SendDropdown({ open, onClose, selected, onSelect, onSendNow, anchorRef }) {
+export default function SendDropdown({ open, onClose, onSendNow, onSendClose, onSaveDraft, anchorRef }) {
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -17,8 +12,13 @@ export default function SendDropdown({ open, onClose, selected, onSelect, onSend
         onClose();
       }
     };
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', handler);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [open, onClose, anchorRef]);
 
   if (!open) return null;
@@ -35,68 +35,43 @@ export default function SendDropdown({ open, onClose, selected, onSelect, onSend
         background: '#FFFFFF',
         border: '1px solid #E2E8F0',
         borderRadius: 10,
-        boxShadow: '0 4px 16px rgba(0,0,0,0.1)',
-        padding: '6px 0',
+        boxShadow: '0 1px 2px rgba(15,23,42,0.04), 0 12px 32px rgba(15,23,42,0.12)',
+        padding: '4px 0',
         zIndex: 50,
       }}
     >
-      {OPTIONS.map((opt) => (
-        <DropdownItem
-          key={opt.key}
-          label={opt.label}
-          isSelected={selected === opt.key}
-          onClick={() => { onSelect(opt.key); onClose(); }}
-        />
-      ))}
-      <div style={{ height: 1, background: '#F1F5F9', margin: '2px 0' }} />
-      <SendNowItem onClick={() => { onSendNow(); onClose(); }} />
+      <Item icon={Send} label="Senden · offen lassen" onClick={() => { onSendNow(); onClose(); }} />
+      <Item icon={CheckCircle} label="Senden & Schließen" onClick={() => { onSendClose(); onClose(); }} />
+      <div style={{ height: 1, background: '#F1F5F9', margin: '4px 0' }} />
+      <Item icon={FileText} label="Als Entwurf speichern" onClick={() => { onSaveDraft(); onClose(); }} />
+      <Item icon={Clock} label="Senden planen …" onClick={() => { onClose(); }} disabled />
     </div>
   );
 }
 
-function DropdownItem({ label, isSelected, onClick }) {
+function Item({ icon: Icon, label, onClick, disabled }) {
   const [hov, setHov] = useState(false);
   return (
     <button
-      onClick={onClick}
+      onClick={disabled ? undefined : onClick}
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}
+      disabled={disabled}
       style={{
         display: 'flex', alignItems: 'center', gap: 10,
-        width: '100%', padding: '10px 16px',
-        background: hov ? '#F8FAFC' : 'transparent',
-        border: 'none', cursor: 'pointer',
-        fontSize: 14, color: '#1E293B',
+        width: '100%', padding: '8px 14px',
+        background: hov && !disabled ? '#F8FAFC' : 'transparent',
+        border: 'none',
+        cursor: disabled ? 'default' : 'pointer',
+        fontSize: 13, color: disabled ? '#CBD5E1' : '#334155',
         transition: 'background 100ms',
+        fontFamily: 'inherit',
+        opacity: disabled ? 0.6 : 1,
       }}
     >
-      {isSelected
-        ? <CheckCircle size={20} color="#7C3AED" strokeWidth={1.5} />
-        : <Circle size={20} color="#CBD5E1" strokeWidth={1.5} />
-      }
+      <Icon size={14} color={disabled ? '#CBD5E1' : '#64748B'} strokeWidth={1.8} />
       {label}
-    </button>
-  );
-}
-
-function SendNowItem({ onClick }) {
-  const [hov, setHov] = useState(false);
-  return (
-    <button
-      onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      style={{
-        display: 'flex', alignItems: 'center', gap: 10,
-        width: '100%', padding: '10px 16px',
-        background: hov ? '#F8FAFC' : 'transparent',
-        border: 'none', cursor: 'pointer',
-        fontSize: 14, color: '#1E293B',
-        transition: 'background 100ms',
-      }}
-    >
-      <Send size={20} color="#64748B" strokeWidth={1.5} />
-      Jetzt senden
+      {disabled && <span style={{ marginLeft: 'auto', fontSize: 10, color: '#94A3B8' }}>bald</span>}
     </button>
   );
 }

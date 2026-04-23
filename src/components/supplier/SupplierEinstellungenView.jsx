@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Settings, User, Building2, Zap, Bell, Clock, Shield,
   Plug, FileText, Database, ChevronRight, Check,
+  Truck, MessageCircle, Mail, Plus,
 } from 'lucide-react';
 import { useSupplier } from './supplierContext';
 
@@ -182,6 +183,67 @@ function PersonaCard({ value, current, onPick, title, description, perks, icon: 
   );
 }
 
+/* ---------- Supplier contact row ---------- */
+
+const SUPPLIER_CONTACTS_DEMO = [
+  { id: 's-1', name: 'EU-Warehouse · Mike',      channels: ['whatsapp', 'mail'], defaultChannel: 'whatsapp', phone: '+49 151 23 45 67', email: 'mike@eu-warehouse.com', language: 'DE', forwards: 42 },
+  { id: 's-2', name: 'Shanghai-A · Wei',         channels: ['whatsapp', 'mail'], defaultChannel: 'whatsapp', phone: '+86 138 1234 5678', email: 'wei@shanghai-a.cn', language: 'EN', forwards: 31 },
+  { id: 's-3', name: 'DACH-DHL · Anna',          channels: ['mail'],             defaultChannel: 'mail',     phone: null, email: 'anna@dach-dhl.de', language: 'DE', forwards: 12 },
+  { id: 's-4', name: 'Warsaw-Direct · Mateusz',  channels: ['whatsapp'],         defaultChannel: 'whatsapp', phone: '+48 601 23 45 67', email: null, language: 'EN', forwards: 8 },
+];
+
+function SupplierContactRow({ c, last }) {
+  const [hov, setHov] = React.useState(false);
+  const ChannelIcon = c.defaultChannel === 'whatsapp' ? MessageCircle : Mail;
+  const contact = c.defaultChannel === 'whatsapp' ? c.phone : c.email;
+  return (
+    <div
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 12,
+        padding: '12px 16px',
+        borderBottom: last ? 'none' : '1px solid rgba(226,232,240,0.5)',
+        background: hov ? '#FAFBFD' : 'transparent',
+        transition: 'background 150ms ease',
+      }}>
+      <span style={{
+        width: 30, height: 30, borderRadius: '50%', flexShrink: 0,
+        background: '#F1F5F9', color: '#475569',
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: 12, fontWeight: 600,
+      }}>
+        {c.name.charAt(0)}
+      </span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ fontSize: 13, fontWeight: 500, color: '#0F172A' }}>{c.name}</span>
+          <span style={{
+            fontSize: 10, fontWeight: 500, color: '#94A3B8',
+            padding: '1px 6px', borderRadius: 3, background: '#F8FAFC',
+            border: '1px solid rgba(226,232,240,0.7)',
+          }}>{c.language}</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#64748B', marginTop: 2 }}>
+          <ChannelIcon size={10} strokeWidth={1.8} />
+          <span>{contact}</span>
+          <span style={{ color: '#CBD5E1' }}>·</span>
+          <span>{c.forwards} Weiterleitungen</span>
+        </div>
+      </div>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 500, color: '#475569' }}>
+        <span
+          className="sh-pulse-live"
+          style={{
+            width: 6, height: 6, borderRadius: '50%', background: '#16A34A',
+          }} />
+        Aktiv
+      </span>
+      <GhostButton>Bearbeiten</GhostButton>
+    </div>
+  );
+}
+
 /* ---------- Integration row ---------- */
 
 const INTEGRATIONS = [
@@ -190,20 +252,25 @@ const INTEGRATIONS = [
   { group: 'Shop',     name: 'WooCommerce', status: 'available', logo: '/logos/integrations/woocommerce.png', meta: 'Nicht verbunden' },
   { group: 'Kanal',    name: 'WhatsApp',    status: 'connected', logo: '/logos/channels/whatsapp.webp', meta: 'Business-API · +49 15 …' },
   { group: 'Kanal',    name: 'Gmail',       status: 'connected', logo: '/logos/channels/gmail.webp', meta: 'support@brand.de' },
-  { group: 'Mailer',   name: 'Klaviyo',     status: 'available', logo: '/logos/integrations/klaviyo.png', meta: 'Als reiner Versand-Kanal' },
+  { group: 'Mailer',   name: 'Klaviyo',     status: 'connected', logo: '/logos/integrations/klaviyo.png', meta: 'Kampagnen & Flows · Versand-Kanal' },
   { group: 'Carrier',  name: 'DHL',         status: 'connected', logo: '/logos/carriers/dhl.webp', meta: 'Tracking-API' },
   { group: 'Carrier',  name: 'DPD',         status: 'available', logo: '/logos/carriers/dpd.jpeg', blend: true, meta: 'Nicht verbunden' },
   { group: 'Carrier',  name: 'Hermes',      status: 'available', logo: '/logos/carriers/hermes.jpg', blend: true, meta: 'Nicht verbunden' },
 ];
 
 function IntegrationRow({ i, last }) {
+  const [hov, setHov] = React.useState(false);
   const color = i.status === 'connected' ? '#16A34A' : i.status === 'pending' ? '#D97706' : '#94A3B8';
   return (
-    <div style={{
-      display: 'flex', alignItems: 'center', gap: 12,
-      padding: '12px 16px',
-      borderBottom: last ? 'none' : '1px solid rgba(226,232,240,0.5)',
-    }}>
+    <div
+      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 12,
+        padding: '12px 16px',
+        borderBottom: last ? 'none' : '1px solid rgba(226,232,240,0.5)',
+        background: hov ? '#FAFBFD' : 'transparent',
+        transition: 'background 150ms ease',
+      }}>
       <span style={{
         width: 28, height: 28, borderRadius: 7, background: '#FFFFFF',
         border: '1px solid #E2E8F0', display: 'inline-flex',
@@ -223,10 +290,12 @@ function IntegrationRow({ i, last }) {
         <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>{i.meta}</div>
       </div>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 500, color: '#475569' }}>
-        <span style={{
-          width: 6, height: 6, borderRadius: '50%', background: color,
-          boxShadow: `0 0 0 3px ${color}1A`,
-        }} />
+        <span
+          className={i.status === 'connected' ? 'sh-pulse-live' : undefined}
+          style={{
+            width: 6, height: 6, borderRadius: '50%', background: color,
+            boxShadow: i.status === 'connected' ? undefined : `0 0 0 3px ${color}1A`,
+          }} />
         {i.status === 'connected' ? 'Verbunden' : i.status === 'pending' ? 'Ausstehend' : 'Verfügbar'}
       </span>
       <GhostButton>{i.status === 'connected' ? 'Verwalten' : 'Verbinden'}</GhostButton>
@@ -256,28 +325,22 @@ export default function SupplierEinstellungenView() {
   const update = (patch) => setSettings(prev => ({ ...prev, ...patch }));
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', minHeight: 0, background: '#F8FAFC', overflow: 'hidden' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', minHeight: 0, background: '#FFFFFF', overflow: 'hidden' }}>
       {/* Header */}
-      <div style={{ padding: '0 24px', background: '#FFFFFF', borderBottom: '1px solid rgba(226,232,240,0.7)', flexShrink: 0, height: 52, display: 'flex', alignItems: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Settings size={16} color="#0F172A" strokeWidth={2} />
-          <h1 style={{ fontSize: 15, fontWeight: 600, color: '#0F172A', margin: 0, letterSpacing: '-0.01em' }}>
-            {personaSelected ? 'Einstellungen' : 'Willkommen — Wähle deinen Modus'}
-          </h1>
-          {personaSelected && (
-            <>
-              <span style={{ color: '#CBD5E1', fontSize: 11 }}>·</span>
-              <span style={{ fontSize: 12, color: '#64748B' }}>
-                {persona === 'brand' ? 'Brand-Modus aktiv' : 'Dropship-Modus aktiv'}
-              </span>
-            </>
-          )}
-        </div>
+      <div style={{ padding: '24px 28px 0', background: '#FFFFFF', flexShrink: 0 }}>
+        <h1 style={{ fontSize: 22, fontWeight: 600, color: '#1A1F36', margin: 0, lineHeight: 1.3 }}>
+          {personaSelected ? 'Einstellungen' : 'Willkommen — Wähle deinen Modus'}
+        </h1>
+        <p style={{ fontSize: 14, fontWeight: 400, color: '#6B7280', marginTop: 4, marginBottom: 0 }}>
+          {personaSelected
+            ? `Modus, Automationen und Benachrichtigungen anpassen. ${persona === 'brand' ? 'Brand-Modus aktiv.' : 'Dropship-Modus aktiv.'}`
+            : 'Wähle deinen Modus. Wir passen UI und Automation entsprechend an.'}
+        </p>
       </div>
 
       {/* Onboarding banner */}
       {!personaSelected && (
-        <div style={{ padding: '16px 24px 0' }}>
+        <div style={{ padding: '20px 28px 0' }}>
           <div style={{
             background: 'linear-gradient(135deg, #F5F4FF 0%, #FAFAFF 60%, #FFFFFF 100%)',
             border: '1px solid rgba(226,232,240,0.7)', borderRadius: 12, padding: 18,
@@ -441,7 +504,17 @@ export default function SupplierEinstellungenView() {
                 </Row>
               </Section>
 
-              {/* 5. Integrationen */}
+              {/* 5. Lieferanten-Kontakte */}
+              <Section icon={Truck} title="Lieferanten-Kontakte" description="Die Personen und Gruppen, an die du aus dem Posteingang weiterleiten kannst.">
+                {SUPPLIER_CONTACTS_DEMO.map((c, idx) => (
+                  <SupplierContactRow key={c.id} c={c} last={idx === SUPPLIER_CONTACTS_DEMO.length - 1} />
+                ))}
+                <div style={{ padding: '12px 14px 2px' }}>
+                  <GhostButton><Plus size={12} /> Kontakt hinzufügen</GhostButton>
+                </div>
+              </Section>
+
+              {/* 6. Integrationen */}
               <Section icon={Plug} title="Integrationen" description="Verbundene Shops, Kanäle und Carrier.">
                 {INTEGRATIONS.map((i, idx) => (
                   <IntegrationRow key={i.name} i={i} last={idx === INTEGRATIONS.length - 1} />

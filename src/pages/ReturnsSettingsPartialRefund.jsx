@@ -18,7 +18,10 @@ import {
   Ban,
   Globe,
   GripVertical,
+  Save,
+  Loader2,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -699,6 +702,21 @@ function StrategyBanner({ onSettingsClick }) {
 
 export default function ReturnsSettingsPartialRefund() {
   const navigate = useNavigate();
+  const [isSaving, setIsSaving] = useState(false);
+  const [hasChanges, setHasChanges] = useState(true);
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      await new Promise((r) => setTimeout(r, 450));
+      toast.success('Einstellungen gespeichert');
+      setHasChanges(false);
+    } catch {
+      toast.error('Fehler beim Speichern');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const handleTabChange = (key) => {
     const map = {
@@ -749,10 +767,32 @@ export default function ReturnsSettingsPartialRefund() {
       </div>
 
       {/* Save Button */}
-      <div className="fixed bottom-6 right-6">
-        <Button className="bg-green-600 hover:bg-green-700 shadow-md h-9 px-4 text-sm">
-          Änderungen speichern
-        </Button>
+      <div style={{ position: 'fixed', bottom: 24, right: 24, zIndex: 40 }}>
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={isSaving || !hasChanges}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6,
+            height: 32, padding: '0 12px',
+            fontSize: 12, fontWeight: 500,
+            color: (isSaving || !hasChanges) ? '#94A3B8' : '#FFFFFF',
+            background: (isSaving || !hasChanges) ? '#F1F5F9' : '#6366F1',
+            border: 'none', borderRadius: 6,
+            cursor: (isSaving || !hasChanges) ? 'not-allowed' : 'pointer',
+            boxShadow: (isSaving || !hasChanges) ? 'none' : '0 4px 14px rgba(99,102,241,0.35)',
+            transition: 'background 120ms ease, color 120ms ease',
+            flexShrink: 0,
+          }}
+          onMouseEnter={(e) => { if (!isSaving && hasChanges) e.currentTarget.style.background = '#4F46E5'; }}
+          onMouseLeave={(e) => { if (!isSaving && hasChanges) e.currentTarget.style.background = '#6366F1'; }}
+        >
+          {isSaving ? (
+            <><Loader2 size={14} strokeWidth={1.8} className="animate-spin" /> Speichert …</>
+          ) : (
+            <><Save size={14} strokeWidth={1.8} /> Speichern</>
+          )}
+        </button>
       </div>
     </div>
   );

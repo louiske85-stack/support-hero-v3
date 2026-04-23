@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Lightbulb } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 import SuggestionCard from './SuggestionCard';
 import SuggestionEditModal from './SuggestionEditModal';
 import { useToast } from '@/components/ui/use-toast';
@@ -15,24 +15,37 @@ export default function WissenVorschlaegeTab({ onCountChange }) {
 
   const loadSuggestions = useCallback(async () => {
     setLoading(true);
-    const all = await base44.entities.KnowledgeSuggestion.filter({ status: 'pending' }, '-created_date', 50);
-    setSuggestions(all);
-    if (onCountChange) onCountChange(all.length);
-    setLoading(false);
+    try {
+      const all = await api.entities.KnowledgeSuggestion.filter({ status: 'pending' }, '-created_date', 50);
+      setSuggestions(all || []);
+      if (onCountChange) onCountChange((all || []).length);
+    } catch (e) {
+      // Backend nicht erreichbar — leere Liste zeigen (Beispiel-Vorschau greift automatisch)
+      console.warn('[WissenVorschlaege] Konnte Vorschläge nicht laden:', e?.message || e);
+      setSuggestions([]);
+      if (onCountChange) onCountChange(0);
+    } finally {
+      setLoading(false);
+    }
   }, [onCountChange]);
 
   useEffect(() => { loadSuggestions(); }, [loadSuggestions]);
 
-  // Cleanup undo timer on unmount
-  useEffect(() => () => { if (undoTimer) clearTimeout(undoTimer); }, [undoTimer]);
+  // Cleanup undo timer beim Unmount (ohne undoTimer in deps → echtes once-only cleanup)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => () => { if (undoTimer) clearTimeout(undoTimer); }, []);
 
   const handleEdit = (s) => setEditTarget(s);
 
   const handleSaveEdit = async ({ frage, antwort }) => {
-    await base44.entities.KnowledgeSuggestion.update(editTarget.id, { frage, antwort });
-    setEditTarget(null);
-    toast({ title: 'Vorschlag bearbeitet', duration: 3000 });
-    loadSuggestions();
+    try {
+      await api.entities.KnowledgeSuggestion.update(editTarget.id, { frage, antwort });
+      setEditTarget(null);
+      toast({ title: 'Vorschlag bearbeitet', duration: 3000 });
+      loadSuggestions();
+    } catch (e) {
+      toast({ title: 'Konnte nicht gespeichert werden', description: e?.message || 'Unbekannter Fehler', variant: 'destructive' });
+    }
   };
 
   const handleDiscard = async (s) => {
@@ -46,7 +59,7 @@ export default function WissenVorschlaegeTab({ onCountChange }) {
 
     const timer = setTimeout(async () => {
       // Commit discard after 5s
-      await base44.entities.KnowledgeSuggestion.update(s.id, { status: 'discarded' });
+      await api.entities.KnowledgeSuggestion.update(s.id, { status: 'discarded' });
       setUndoItem(null);
     }, 5000);
     setUndoTimer(timer);
@@ -73,19 +86,19 @@ export default function WissenVorschlaegeTab({ onCountChange }) {
 
   const handleAccept = async (s) => {
     // Find or create the "Vorschlag" KnowledgeSource
-    const sources = await base44.entities.KnowledgeSource.filter({ type: 'qna', name: 'Vorschläge' }, '-created_date', 1);
+    const sources = await api.entities.KnowledgeSource.filter({ type: 'qna', name: 'Vorschläge' }, '-created_date', 1);
     let targetSource = sources.length > 0 ? sources[0] : null;
 
     const newPair = { frage: s.frage, antwort: s.antwort, source_domain: 'Vorschlag' };
 
     if (targetSource) {
       const existing = targetSource.qa_pairs || [];
-      await base44.entities.KnowledgeSource.update(targetSource.id, {
+      await api.entities.KnowledgeSource.update(targetSource.id, {
         qa_pairs: [...existing, newPair],
         status: 'Aktiv',
       });
     } else {
-      await base44.entities.KnowledgeSource.create({
+      await api.entities.KnowledgeSource.create({
         type: 'qna',
         name: 'Vorschläge',
         status: 'Aktiv',
@@ -93,7 +106,7 @@ export default function WissenVorschlaegeTab({ onCountChange }) {
       });
     }
 
-    await base44.entities.KnowledgeSuggestion.update(s.id, { status: 'accepted' });
+    await api.entities.KnowledgeSuggestion.update(s.id, { status: 'accepted' });
     toast({ title: 'Vorschlag als Q&A übernommen', duration: 3000 });
     loadSuggestions();
   };
@@ -116,7 +129,7 @@ export default function WissenVorschlaegeTab({ onCountChange }) {
       { frage: 'Bietet ihr auch Expressversand an?', antwort: 'Ja, wir bieten Expressversand f\u00fcr 6,99\u00a0\u20ac an. Damit erh\u00e4ltst du deine Bestellung innerhalb von 1\u20132 Werktagen. W\u00e4hle einfach beim Checkout die Option \u201eExpressversand\u201c aus.', reason: 'Verwandte Frage zu Versand-Thema', source: 'topic_gap', status: 'pending' },
     ];
     for (const s of seeds) {
-      await base44.entities.KnowledgeSuggestion.create(s);
+      await api.entities.KnowledgeSuggestion.create(s);
     }
     loadSuggestions();
   };

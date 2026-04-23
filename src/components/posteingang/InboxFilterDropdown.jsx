@@ -21,10 +21,12 @@ function Pill({ label, active, onClick }) {
         display: 'inline-flex', alignItems: 'center',
         padding: '5px 12px', borderRadius: 9999,
         fontSize: 11, fontWeight: 500, lineHeight: 1,
-        cursor: 'pointer', transition: 'all 0.15s',
-        border: active ? '1px solid #1E293B' : `1px solid ${hov ? '#CBD5E1' : '#E2E8F0'}`,
-        background: active ? '#1E293B' : hov ? '#F8FAFC' : 'transparent',
-        color: active ? '#FFFFFF' : '#64748B',
+        cursor: 'pointer',
+        transition: 'background 120ms, border-color 120ms, color 120ms',
+        border: active ? '1px solid rgba(99,102,241,0.25)' : `1px solid ${hov ? '#CBD5E1' : '#E2E8F0'}`,
+        background: active ? '#EEF2FF' : hov ? '#F8FAFC' : '#FFFFFF',
+        color: active ? '#4338CA' : '#64748B',
+        fontFamily: 'inherit',
       }}
     >
       {label}
@@ -36,7 +38,7 @@ function SectionLabel({ text }) {
   return (
     <div style={{
       fontSize: 10, fontWeight: 600, color: '#94A3B8',
-      textTransform: 'uppercase', letterSpacing: 0.5,
+      textTransform: 'uppercase', letterSpacing: '0.05em',
       marginBottom: 6,
     }}>
       {text}
@@ -56,24 +58,17 @@ export default function InboxFilterDropdown({ sort, onSortChange, filters, onFil
       border: '1px solid #E2E8F0',
       borderTop: 'none',
       borderRadius: '0 0 8px 8px',
-      boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+      boxShadow: '0 1px 2px rgba(15,23,42,0.04), 0 12px 32px rgba(15,23,42,0.12)',
       padding: 12,
       zIndex: 100,
     }}>
-      {/* Sort row */}
       <SectionLabel text="Sortierung" />
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {SORT_OPTIONS.map(opt => (
-          <Pill
-            key={opt.id}
-            label={opt.label}
-            active={sort === opt.id}
-            onClick={() => onSortChange(opt.id)}
-          />
+          <Pill key={opt.id} label={opt.label} active={sort === opt.id} onClick={() => onSortChange(opt.id)} />
         ))}
       </div>
 
-      {/* Filter rows */}
       {FILTER_GROUPS.map(group => (
         <React.Fragment key={group.key}>
           {DIVIDER}
@@ -91,33 +86,26 @@ export default function InboxFilterDropdown({ sort, onSortChange, filters, onFil
         </React.Fragment>
       ))}
 
-      {/* Reset link */}
       {hasActiveFilter && (
         <>
           {DIVIDER}
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <ResetLink onClick={onReset} />
+            <button
+              onClick={onReset}
+              style={{
+                background: 'none', border: 'none', cursor: 'pointer',
+                fontSize: 11, color: '#94A3B8',
+                transition: 'color 120ms', padding: 0,
+                fontFamily: 'inherit',
+              }}
+              onMouseEnter={e => (e.currentTarget.style.color = '#64748B')}
+              onMouseLeave={e => (e.currentTarget.style.color = '#94A3B8')}
+            >
+              Filter zurücksetzen
+            </button>
           </div>
         </>
       )}
     </div>
-  );
-}
-
-function ResetLink({ onClick }) {
-  const [hov, setHov] = useState(false);
-  return (
-    <button
-      onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      style={{
-        background: 'none', border: 'none', cursor: 'pointer',
-        fontSize: 11, color: hov ? '#64748B' : '#94A3B8',
-        transition: 'color 0.15s', padding: 0,
-      }}
-    >
-      Filter zurücksetzen
-    </button>
   );
 }

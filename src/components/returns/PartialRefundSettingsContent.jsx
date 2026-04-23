@@ -14,6 +14,7 @@ import {
   CheckCircle,
   Sparkles,
   Loader2,
+  Save,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,7 +23,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 
 // ============ E-MAIL-VORLAGEN ============
 
@@ -476,7 +477,7 @@ export default function PartialRefundSettingsContent() {
   useEffect(() => {
     const loadSettings = async () => {
       try {
-        const allSettings = await base44.entities.GlobalSettings.list();
+        const allSettings = await api.entities.GlobalSettings.list();
         if (allSettings.length > 0) {
           const settings = allSettings[0];
           const partialRefundSettings = settings.partial_refund_settings;
@@ -519,7 +520,7 @@ export default function PartialRefundSettingsContent() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const allSettings = await base44.entities.GlobalSettings.list();
+      const allSettings = await api.entities.GlobalSettings.list();
       
       const partialRefundSettings = {
         enabled: true,
@@ -537,11 +538,11 @@ export default function PartialRefundSettingsContent() {
       };
 
       if (allSettings.length > 0) {
-        await base44.entities.GlobalSettings.update(allSettings[0].id, {
+        await api.entities.GlobalSettings.update(allSettings[0].id, {
           partial_refund_settings: partialRefundSettings
         });
       } else {
-        await base44.entities.GlobalSettings.create({
+        await api.entities.GlobalSettings.create({
           partial_refund_settings: partialRefundSettings
         });
       }
@@ -692,15 +693,30 @@ export default function PartialRefundSettingsContent() {
 
       {/* Save Button */}
       <div className="flex justify-end pt-4 border-t border-gray-200">
-        <Button
+        <button
+          type="button"
           onClick={handleSave}
           disabled={saving}
-          size="sm"
-          className="h-8 px-3 text-xs font-medium bg-green-600 hover:bg-green-700"
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6,
+            height: 32, padding: '0 12px',
+            fontSize: 12, fontWeight: 500,
+            color: saving ? '#94A3B8' : '#FFFFFF',
+            background: saving ? '#F1F5F9' : '#6366F1',
+            border: 'none', borderRadius: 6,
+            cursor: saving ? 'not-allowed' : 'pointer',
+            boxShadow: saving ? 'none' : '0 1px 2px rgba(99,102,241,0.25)',
+            transition: 'background 120ms ease, color 120ms ease',
+          }}
+          onMouseEnter={(e) => { if (!saving) e.currentTarget.style.background = '#4F46E5'; }}
+          onMouseLeave={(e) => { if (!saving) e.currentTarget.style.background = '#6366F1'; }}
         >
-          {saving && <Loader2 className="w-3 h-3 mr-1.5 animate-spin" />}
-          Änderungen speichern
-        </Button>
+          {saving ? (
+            <><Loader2 size={14} strokeWidth={1.8} className="animate-spin" /> Speichert …</>
+          ) : (
+            <><Save size={14} strokeWidth={1.8} /> Speichern</>
+          )}
+        </button>
       </div>
     </div>
   );

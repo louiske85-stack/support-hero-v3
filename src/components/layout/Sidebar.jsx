@@ -296,7 +296,7 @@ export default function Sidebar({ currentPage, user }) {
           <SectionLabel text="Automatisierung" />
           <NavLink page="AIAgentPage" icon={Bot} label="AI Agent" />
           <NavLink page="ReturnsPortalDashboard" icon={RotateCcw} label="Retouren" />
-          <GroupItem groupKey="disputes" />
+          <NavLink page="Disputes" icon={Shield} label="Disputes" />
           <NavLink page="LiveChat"     icon={MessageCircle} label="Live-Chat" />
 
           <SectionLabel text="Verbindungen" />

@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
+import { apiTry } from '@/api/apiTry';
 import { Plus } from 'lucide-react';
 import WissenDatenquellenTab from './WissenDatenquellenTab';
 import WissenVorschlaegeTab from './WissenVorschlaegeTab';
@@ -24,7 +25,7 @@ const TABS = [
   { key: 'products', label: 'Produkte', desc: 'Produkte aus deinem Shopify-Store, die der Agent bei Kundenanfragen nutzen kann.' },
 ];
 
-export default function WissenPageContent({ initialTab }) {
+export default function WissenPageContent({ initialTab, initialSourceId, initialQaIndex }) {
   const [activeTab, setActiveTab] = useState(initialTab || 'sources');
   const [showModal, setShowModal] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -40,29 +41,36 @@ export default function WissenPageContent({ initialTab }) {
   const [lastProductSync, setLastProductSync] = useState(null);
 
   useEffect(() => {
-    base44.entities.KnowledgeSource.list('-created_date', 200).then(sources => {
-      setSourceCount(sources.length);
-      const totalQa = sources.reduce((sum, s) => sum + (s.qa_pairs || []).length, 0);
-      setQaCount(totalQa);
-      const dates = sources.map(s => s.last_scanned_at || s.updated_date).filter(Boolean).sort().reverse();
+    (async () => {
+      const { data: sources } = await apiTry(
+        () => api.entities.KnowledgeSource.list('-created_date', 200),
+        { silent: true, fallback: [], context: 'Wissensquellen' }
+      );
+      const list = Array.isArray(sources) ? sources : [];
+      setSourceCount(list.length);
+      setQaCount(list.reduce((sum, s) => sum + (s.qa_pairs || []).length, 0));
+      const dates = list.map(s => s.last_scanned_at || s.updated_date).filter(Boolean).sort().reverse();
       setLastSourceUpdate(dates[0] || null);
-    }).catch(() => {});
 
-    base44.entities.KnowledgeSuggestion.list('-created_date', 500).then(all => {
-      setSuggestionCount(all.filter(s => s.status === 'pending').length);
-      setAcceptedCount(all.filter(s => s.status === 'accepted').length);
-      setDiscardedCount(all.filter(s => s.status === 'discarded').length);
-    }).catch(() => {});
+      const { data: allSug } = await apiTry(
+        () => api.entities.KnowledgeSuggestion.list('-created_date', 500),
+        { silent: true, fallback: [], context: 'Vorschläge' }
+      );
+      const sug = Array.isArray(allSug) ? allSug : [];
+      setSuggestionCount(sug.filter(s => s.status === 'pending' || s.status === 'open').length);
+      setAcceptedCount(sug.filter(s => s.status === 'accepted').length);
+      setDiscardedCount(sug.filter(s => s.status === 'discarded').length);
 
-    base44.entities.ShopifyProduct.filter({ deleted_in_shopify: false }, '-updated_date', 5000).then(prods => {
-      setProductCount(prods.length);
-      setActiveProductCount(prods.filter(p => p.is_active_for_agent !== false).length);
-      const dates = prods.map(p => p.last_synced_at).filter(Boolean).sort().reverse();
-      setLastProductSync(dates[0] || null);
-    }).catch(() => {
-      setProductCount(0);
-      setActiveProductCount(0);
-    });
+      const { data: prods } = await apiTry(
+        () => api.entities.ShopifyProduct.filter({ deleted_in_shopify: false }, '-updated_date', 5000),
+        { silent: true, fallback: [], context: 'Produkte' }
+      );
+      const pr = Array.isArray(prods) ? prods : [];
+      setProductCount(pr.length);
+      setActiveProductCount(pr.filter(p => p.is_active_for_agent !== false).length);
+      const pDates = pr.map(p => p.last_synced_at).filter(Boolean).sort().reverse();
+      setLastProductSync(pDates[0] || null);
+    })();
   }, [refreshKey]);
 
   const handleSourceAdded = useCallback(() => {
@@ -139,7 +147,14 @@ export default function WissenPageContent({ initialTab }) {
 
       {/* Tab content */}
       <div>
-        {activeTab === 'sources' && <WissenDatenquellenTab key={refreshKey} onAdd={() => setShowModal(true)} />}
+        {activeTab === 'sources' && (
+          <WissenDatenquellenTab
+            key={refreshKey}
+            onAdd={() => setShowModal(true)}
+            initialSourceId={initialSourceId}
+            initialQaIndex={initialQaIndex}
+          />
+        )}
         {activeTab === 'suggestions' && <WissenVorschlaegeTab onCountChange={setSuggestionCount} />}
         {activeTab === 'products' && <WissenProdukteTab />}
       </div>

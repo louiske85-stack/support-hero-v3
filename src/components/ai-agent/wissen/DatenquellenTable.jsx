@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { base44 } from '@/api/base44Client';
+import api from '@/api/apiClient';
 
 import DatenquellenToolbar from './DatenquellenToolbar';
 
@@ -93,6 +93,7 @@ function mapSourceToRow(s) {
 
 export default function DatenquellenTable({ onSelect, onAdd }) {
   const [dbSources, setDbSources] = useState([]);
+  const [optimisticSources, setOptimisticSources] = useState([]);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState('sources');
   const [search, setSearch] = useState('');
@@ -103,13 +104,13 @@ export default function DatenquellenTable({ onSelect, onAdd }) {
 
   const loadSources = useCallback(async () => {
     try {
-      const data = await base44.entities.KnowledgeSource.list('-created_date', 100);
+      const data = await api.entities.KnowledgeSource.list('-created_date', 100);
       // Self-healing: fix sources stuck in Fehler with actual QA data
       for (const s of data) {
         if (s.status === 'Fehler' && (s.qa_pairs || []).length > 0) {
           s.status = 'Aktiv';
           s.error_message = '';
-          base44.entities.KnowledgeSource.update(s.id, { status: 'Aktiv', error_message: '' }).catch(() => {});
+          api.entities.KnowledgeSource.update(s.id, { status: 'Aktiv', error_message: '' }).catch(() => {});
         }
       }
       setDbSources(data);
@@ -121,7 +122,42 @@ export default function DatenquellenTable({ onSelect, onAdd }) {
 
   useEffect(() => { loadSources(); }, [loadSources]);
 
-  const sources = useMemo(() => dbSources.map(mapSourceToRow), [dbSources]);
+  // Event-Bus: optimistische Sources aus WissenAddFormWebsite / WissenAddFormPDF
+  // sofort in die Liste einspeisen, auch wenn das Backend noch antwortet.
+  useEffect(() => {
+    const onAdded = (e) => {
+      const record = e.detail;
+      if (!record) return;
+      setOptimisticSources((prev) => {
+        if (prev.some((p) => p.id === record.id)) return prev;
+        return [record, ...prev];
+      });
+    };
+    const onReplaced = (e) => {
+      const { optimisticId, realRecord } = e.detail || {};
+      if (!optimisticId) return;
+      // Den optimistischen Eintrag entfernen; die echte Liste wird beim
+      // nächsten loadSources()-Durchlauf den realen Record mitbringen.
+      setOptimisticSources((prev) => prev.filter((p) => p.id !== optimisticId));
+      if (realRecord) {
+        setDbSources((prev) => {
+          if (prev.some((s) => s.id === realRecord.id)) return prev;
+          return [realRecord, ...prev];
+        });
+      }
+    };
+    window.addEventListener('wissen:source-added', onAdded);
+    window.addEventListener('wissen:source-replaced', onReplaced);
+    return () => {
+      window.removeEventListener('wissen:source-added', onAdded);
+      window.removeEventListener('wissen:source-replaced', onReplaced);
+    };
+  }, []);
+
+  const sources = useMemo(() => {
+    // Optimistische oben (damit „Scannt…" sofort sichtbar ist)
+    return [...optimisticSources, ...dbSources].map(mapSourceToRow);
+  }, [dbSources, optimisticSources]);
 
   const filteredSources = useMemo(() => {
     return sources.filter(s => {
@@ -175,7 +211,7 @@ export default function DatenquellenTable({ onSelect, onAdd }) {
       const src = dbSources.find(s => s.id === sid);
       if (!src) continue;
       const next = mutator(src.qa_pairs || [], new Set(idxs));
-      await base44.entities.KnowledgeSource.update(sid, { qa_pairs: next });
+      await api.entities.KnowledgeSource.update(sid, { qa_pairs: next });
     }
     await loadSources();
   };
@@ -190,13 +226,13 @@ export default function DatenquellenTable({ onSelect, onAdd }) {
     const entityUpdates = {};
     if (updates.status === 'active') entityUpdates.status = 'Aktiv';
     else if (updates.status === 'inactive') entityUpdates.status = 'Inaktiv';
-    await base44.entities.KnowledgeSource.update(id, entityUpdates);
+    await api.entities.KnowledgeSource.update(id, entityUpdates);
     loadSources();
   };
 
   const handleDeleteSources = async (ids) => {
     for (const id of ids) {
-      await base44.entities.KnowledgeSource.delete(id);
+      await api.entities.KnowledgeSource.delete(id);
     }
     loadSources();
   };
@@ -216,7 +252,14 @@ export default function DatenquellenTable({ onSelect, onAdd }) {
     <div style={{ display: 'flex' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <DatenquellenToolbar
-          view={view} onViewChange={v => { setView(v); setSearch(''); setEditQuestion(null); }}
+          view={view} onViewChange={v => {
+            setView(v);
+            setSearch('');
+            setEditQuestion(null);
+            setTypeFilter('Alle');
+            setStatusFilter('Alle');
+            setSortOrder('Neueste zuerst');
+          }}
           search={search} onSearchChange={setSearch} onAdd={onAdd}
           typeFilter={typeFilter} onTypeFilter={setTypeFilter}
           statusFilter={statusFilter} onStatusFilter={setStatusFilter}

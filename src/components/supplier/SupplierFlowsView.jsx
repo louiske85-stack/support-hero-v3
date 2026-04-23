@@ -1896,6 +1896,32 @@ const CHANNEL_LOGOS = {
   gmail:    '/logos/channels/gmail.webp',
   shopify:  '/logos/integrations/shopify.png',
 };
+const CHANNEL_LABELS = {
+  klaviyo:  'Klaviyo',
+  whatsapp: 'WhatsApp',
+  gmail:    'Gmail',
+  shopify:  'Shopify',
+};
+
+// Welche Integrationen das Template tatsächlich nutzt — abgeleitet aus den Nodes,
+// damit Karten die echten Logos zeigen (Shopify-Trigger, Klaviyo-Mail, WhatsApp-Push usw.).
+function inferIntegrations(tpl) {
+  const set = new Set();
+  (tpl.channels || []).forEach(c => CHANNEL_LOGOS[c] && set.add(c));
+  (tpl.nodes || []).forEach(n => {
+    const t = n.type || '';
+    if (t === 'klaviyo_mail') set.add('klaviyo');
+    if (t === 'gmail_send')   set.add('gmail');
+    if (t.startsWith('whatsapp_')) set.add('whatsapp');
+    if (t.startsWith('shopify_'))  set.add('shopify');
+    if (['order_created', 'order_fulfilled', 'tracking_event', 'tracking_update', 'sla_breach', 'package_stuck'].includes(t)) {
+      set.add('shopify');
+    }
+  });
+  // Sortierung: Shopify zuerst (als Quelle), dann Kanäle
+  const order = ['shopify', 'klaviyo', 'gmail', 'whatsapp'];
+  return [...set].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+}
 
 const CAT_META = {
   all:       { label: 'Alle',                 Icon: Workflow },
@@ -1917,61 +1943,132 @@ function CategoryLabel({ cat }) {
   );
 }
 
+function IntegrationChip({ channel, size = 24 }) {
+  return (
+    <span title={CHANNEL_LABELS[channel] || channel}
+      style={{
+        width: size, height: size, borderRadius: 6,
+        background: '#FFFFFF',
+        border: '1px solid rgba(226,232,240,0.8)',
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        overflow: 'hidden', flexShrink: 0,
+      }}>
+      <img src={CHANNEL_LOGOS[channel]} alt={channel}
+        style={{ maxWidth: '72%', maxHeight: '72%', objectFit: 'contain' }} />
+    </span>
+  );
+}
+
 function TemplateCard({ tpl, onClick, featured }) {
   const [hov, setHov] = useState(false);
+  const integrations = useMemo(() => inferIntegrations(tpl), [tpl]);
+  const maxLogos = featured ? 6 : 4;
+  const visibleIntegrations = integrations.slice(0, maxLogos);
+  const remaining = Math.max(0, integrations.length - visibleIntegrations.length);
+
   return (
     <div
       onClick={onClick}
       onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
       style={{
-        background: '#FFFFFF', border: '1px solid rgba(226,232,240,0.5)',
-        borderRadius: 12, padding: featured ? '28px 32px' : '24px 26px',
-        boxShadow: hov ? '0 0 0 1px rgba(226,232,240,0.7), 0 8px 20px -6px rgba(15,23,42,0.08)' : '0 0 0 1px rgba(226,232,240,0.4), 0 1px 2px rgba(15,23,42,0.03)',
-        transition: 'box-shadow 150ms', cursor: 'pointer',
+        position: 'relative',
+        background: '#FFFFFF',
+        borderRadius: 12,
+        padding: featured ? '26px 30px' : '22px 24px',
+        boxShadow: hov
+          ? '0 0 0 1px rgba(226,232,240,0.9), 0 12px 28px -10px rgba(15,23,42,0.12)'
+          : '0 0 0 1px rgba(226,232,240,0.6), 0 1px 2px rgba(15,23,42,0.02)',
+        transform: hov ? 'translateY(-2px)' : 'translateY(0)',
+        transition: 'transform 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease',
+        cursor: 'pointer',
         display: 'flex', flexDirection: featured ? 'row' : 'column',
-        gap: featured ? 24 : 16,
-        minHeight: featured ? 280 : 260,
+        gap: featured ? 28 : 14,
+        minHeight: featured ? 260 : 232,
         gridColumn: featured ? 'span 2' : 'auto',
       }}>
+
       {/* Content side */}
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        {/* Top: category */}
-        <div style={{ marginBottom: 14 }}>
+        {/* Top row: Kategorie — kollabiert beim Hover komplett (höhe 0) → Inhalt shiftet hoch */}
+        <div style={{
+          height: hov ? 0 : 18,
+          marginBottom: hov ? 0 : 14,
+          opacity: hov ? 0 : 1,
+          overflow: 'hidden',
+          transition: 'height 200ms cubic-bezier(.2,.8,.2,1), margin-bottom 200ms cubic-bezier(.2,.8,.2,1), opacity 140ms ease',
+          pointerEvents: hov ? 'none' : 'auto',
+        }}>
           <CategoryLabel cat={tpl.category} />
         </div>
+
         {/* Title + subtitle */}
-        <div style={{ marginBottom: 10 }}>
-          <div style={{
-            fontSize: featured ? 22 : 18, fontWeight: 600, color: '#0F172A',
-            letterSpacing: '-0.015em', marginBottom: 8, lineHeight: 1.25,
-          }}>{tpl.name}</div>
-          <div style={{ fontSize: 13, color: '#64748B', lineHeight: 1.55 }}>{tpl.oneliner}</div>
+        <div style={{
+          fontSize: featured ? 21 : 17, fontWeight: 600, color: '#0F172A',
+          letterSpacing: '-0.015em', marginBottom: 7, lineHeight: 1.25,
+        }}>{tpl.name}</div>
+        <div style={{
+          fontSize: 13, color: '#64748B', lineHeight: 1.55,
+          display: '-webkit-box', WebkitLineClamp: featured ? 3 : 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+          marginBottom: 16,
+        }}>{tpl.oneliner}</div>
+
+        {/* Integration-Logos — jetzt direkt unter dem Oneliner, immer sichtbar */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+          {visibleIntegrations.map(ch => <IntegrationChip key={ch} channel={ch} />)}
+          {remaining > 0 && (
+            <span style={{
+              height: 24, padding: '0 7px', borderRadius: 6,
+              border: '1px solid rgba(226,232,240,0.8)', background: '#FFFFFF',
+              fontSize: 11, fontWeight: 500, color: '#64748B',
+              display: 'inline-flex', alignItems: 'center',
+            }}>+{remaining}</span>
+          )}
         </div>
-        {/* Spacer */}
+
         <div style={{ flex: 1 }} />
-        {/* Footer: integrations + uses */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 16, marginTop: 'auto' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-            {tpl.channels.slice(0, 4).map(ch => CHANNEL_LOGOS[ch] && (
-              <span key={ch} style={{ width: 22, height: 22, borderRadius: 5, background: '#FFFFFF', border: '1px solid rgba(226,232,240,0.7)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                <img src={CHANNEL_LOGOS[ch]} alt={ch} style={{ maxWidth: '78%', maxHeight: '78%', objectFit: 'contain' }} />
-              </span>
-            ))}
+
+        {/* Bottom zone: Idle zeigt „{uses} User" links, Hover blendet volle Breite Lila-Button ein */}
+        <div style={{ position: 'relative', marginTop: 16, height: 38 }}>
+          {/* Idle: Nutzer-Count unten links */}
+          <div style={{
+            position: 'absolute', inset: 0,
+            display: 'flex', alignItems: 'center',
+            fontSize: 12, fontWeight: 500, color: '#94A3B8',
+            opacity: hov ? 0 : 1,
+            transition: 'opacity 140ms ease',
+            pointerEvents: hov ? 'none' : 'auto',
+          }}>
+            {(tpl.uses ?? 0).toLocaleString('de-DE')} User
           </div>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: '#94A3B8' }}>
-            <Activity size={11} strokeWidth={1.8} />
-            {tpl.uses} Nutzer
-          </span>
+
+          {/* Hover: volle Breite Lila-Button */}
+          <div style={{
+            position: 'absolute', inset: 0,
+            borderRadius: 8,
+            background: '#645CFF',
+            color: '#FFFFFF',
+            fontSize: 13, fontWeight: 500, fontFamily: 'inherit',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+            boxShadow: '0 1px 2px rgba(100,92,255,0.25)',
+            opacity: hov ? 1 : 0,
+            transform: hov ? 'translateY(0)' : 'translateY(6px)',
+            transition: 'opacity 180ms ease, transform 200ms cubic-bezier(.2,.8,.2,1)',
+            pointerEvents: hov ? 'auto' : 'none',
+          }}>
+            Mehr erfahren
+            <ArrowRight size={13} strokeWidth={2} />
+          </div>
         </div>
       </div>
 
       {/* Featured: message preview on right */}
       {featured && tpl.messages?.[0] && (
         <div style={{
-          width: 260, flexShrink: 0,
-          background: 'linear-gradient(135deg, #EEF0FF 0%, #F8F7FF 60%, #FFFFFF 100%)',
-          borderRadius: 10, padding: 18,
-          display: 'flex', flexDirection: 'column', gap: 8, justifyContent: 'center',
+          width: 280, flexShrink: 0,
+          background: '#FAFBFC',
+          border: '1px solid rgba(226,232,240,0.7)',
+          borderRadius: 10, padding: 16,
+          display: 'flex', flexDirection: 'column', gap: 10, justifyContent: 'center',
         }}>
           {tpl.messages.slice(0, 2).map((m, i) => {
             const isMail = m.channel === 'mail';
@@ -1979,15 +2076,15 @@ function TemplateCard({ tpl, onClick, featured }) {
               <div key={i} style={{
                 padding: '10px 12px', borderRadius: 10,
                 background: '#FFFFFF', border: '1px solid rgba(226,232,240,0.7)',
-                boxShadow: '0 1px 2px rgba(15,23,42,0.04)',
-                maxWidth: '92%', alignSelf: 'flex-start',
+                boxShadow: '0 1px 2px rgba(15,23,42,0.03)',
+                maxWidth: '94%', alignSelf: 'flex-start',
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 4, fontSize: 10, fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '.05em' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 4, fontSize: 9.5, fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '.05em' }}>
                   {isMail ? <Mail size={10} strokeWidth={1.8} /> : <MessageCircle size={10} strokeWidth={1.8} />}
                   {isMail ? 'Mail' : 'WhatsApp'}
                 </div>
                 {isMail && m.subject && <div style={{ fontSize: 11.5, fontWeight: 600, color: '#0F172A', marginBottom: 3 }}>{m.subject}</div>}
-                <div style={{ fontSize: 11.5, color: '#475569', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                <div style={{ fontSize: 11.5, color: '#475569', lineHeight: 1.45, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                   {m.body.split('\n').filter(Boolean)[0]}
                 </div>
               </div>
@@ -2020,18 +2117,43 @@ function stepExplanation(node, tpl) {
     };
   }
   if (t === 'whatsapp_supplier') {
+    // Zeige die erste agent-gesendete WhatsApp-Nachricht als Vorschau
+    const msg = tpl.messages?.find(m => m.channel === 'whatsapp' && m.from === 'agent');
     return {
       title: 'WhatsApp an den Supplier',
       body: `Der Supplier bekommt eine WhatsApp-Push-Nachricht in der hinterlegten Gruppe. Alle Reklamations-Details (Bestellnummer, Produkt, Kunden-Info) werden automatisch eingefügt.`,
-      preview: null,
+      preview: msg ? { channel: 'whatsapp', body: msg.body } : null,
     };
   }
   // Trigger
   if (t === 'order_created') return { title: 'Neue Bestellung erkannt', body: 'Shopify sendet ein `orders/create`-Webhook. Support Hero prüft die Order und startet den Flow — unabhängig von Warenkorb-Wert oder Produkt.', preview: null };
   if (t === 'order_fulfilled') return { title: 'Paket wurde versandt', body: 'Sobald Shopify ein `orders/fulfilled`-Event schickt (Tracking-Nummer ist gesetzt), startet dieser Flow. Zuvor passiert nichts — kein Versand = keine Mail.', preview: null };
   if (t === 'tracking_update') return { title: 'Tracking-Status hat sich geändert', body: `Unsere Carrier-Integration (DHL/DPD/Hermes) pollt alle 30 Min. und erkennt Status-Wechsel. Wenn Status = „${cfg.status || 'konfiguriert'}", startet der Flow.`, preview: null };
+  if (t === 'tracking_event') {
+    const evts = (cfg.event_types || []).join(', ') || 'konfiguriert';
+    return { title: `Tracking-Event: ${evts}`, body: 'Sobald der Carrier einen der konfigurierten Events liefert (z.B. pickup, delivered, delivery_failed, refused), startet der Flow automatisch — ohne Polling-Verzögerung, direkt via Webhook.', preview: null };
+  }
+  if (t === 'package_stuck') {
+    const d = cfg.days_min || 2;
+    return { title: `Paket hängt seit ${d} Tagen`, body: `Support Hero überwacht permanent alle offenen Pakete. Gibt es seit ${d} Tagen kein neues Tracking-Event, feuert dieser Trigger — einmalig pro Paket, sodass der Kunde nicht mehrfach benachrichtigt wird.`, preview: null };
+  }
   if (t === 'usecase_detected') return { title: `Use-Case „${cfg.useCase || ''}" erkannt`, body: 'Unsere AI-Klassifizierung (useCases.js) liest jede eingehende Mail und ordnet sie einem Use-Case zu. Matcht der Case, startet dieser Flow automatisch.', preview: null };
   if (t === 'sla_breach') return { title: 'Liefer-SLA überschritten', body: 'Jedes Paket trägt ein SLA-Versprechen (z.B. „bis Mittwoch"). Wird dieses überschritten ohne Zustellung, feuert dieser Trigger exakt einmal pro Paket.', preview: null };
+  if (t === 'customer_keyword') {
+    const kws = (cfg.keywords || []).slice(0, 5).join(', ') || 'konfiguriert';
+    return { title: 'Keyword in Kunden-Antwort', body: `Wenn die Kunden-Antwort im Posteingang eines der konfigurierten Keywords (${kws}) enthält, startet dieser Flow. So lässt sich z.B. eine neue Adresse in einer Reply automatisch erkennen und weiterverarbeiten.`, preview: null };
+  }
+  if (t === 'no_reply') {
+    const hrs = cfg.hours_min || 24;
+    const days = Math.round(hrs / 24);
+    const who = cfg.from === 'supplier' ? 'Supplier' : 'Kunde';
+    return { title: `${who} antwortet seit ${days >= 2 ? `${days} Tagen` : `${hrs}h`} nicht`, body: `Der Flow prüft, ob der ${who} seit der letzten Nachricht reagiert hat. Bleibt die Antwort aus, geht es auf dem „Stille"-Pfad weiter — perfekt für Auto-Eskalation oder Auto-Refund.`, preview: null };
+  }
+  if (t === 'schedule') {
+    const cadence = cfg.cadence === 'daily' ? 'täglich' : cfg.cadence === 'weekly' ? 'wöchentlich' : 'geplant';
+    const time = cfg.time ? ` um ${cfg.time}` : '';
+    return { title: `Zeitgesteuert — ${cadence}${time}`, body: 'Der Flow startet nach einem Cron-Plan. Ideal für Digests, regelmäßige Reports oder Reminder-Serien ohne manuellen Anstoß.', preview: null };
+  }
   // Conditions
   if (t === 'has_photo') return { title: 'Hat der Kunde ein Foto geschickt?', body: 'Wir scannen die letzte Kunden-Nachricht auf Anhänge. Mit Foto → Richtung Supplier-Push. Ohne Foto → Kunde wird um Foto gebeten.', preview: null };
   if (t === 'split') return { title: cfg.question || 'Verzweigung', body: 'An dieser Stelle spaltet sich der Flow. Je nach Antwort oder Bedingung läuft er auf einem der beiden Pfade weiter.', preview: null };
@@ -2041,6 +2163,11 @@ function stepExplanation(node, tpl) {
   if (t === 'shopify_redeliver') return { title: 'Neue Lieferung in Shopify anlegen', body: 'Über die Shopify Admin-API erstellen wir eine Fulfillment-Kopie an die neue Adresse. Kein manuelles Klicken nötig.', preview: null };
   if (t === 'shopify_draft') return { title: 'Ersatz-Order als Draft anlegen', body: 'Support Hero legt über die Admin-API einen Shopify-Draft mit dem ursprünglichen Produkt an. Das Lager zieht ab, du musst nur „Fulfill" klicken.', preview: null };
   if (t === 'shopify_refund') return { title: 'Refund in Shopify auslösen', body: 'Support Hero triggert den Refund direkt in Shopify. Stripe zahlt automatisch zurück, der Kunde bekommt die Payment-Bestätigung von Shopify.', preview: null };
+  if (t === 'shopify_cancel') return { title: 'Order in Shopify stornieren', body: 'Über die Shopify Admin-API wird die Bestellung komplett storniert und der Lagerbestand freigegeben. Zahlung wird im selben Schritt zurückgebucht.', preview: null };
+  if (t === 'gmail_send') {
+    const msg = tpl.messages?.find(m => m.channel === 'mail');
+    return { title: 'E-Mail über Gmail versenden', body: 'Support Hero versendet die Mail direkt über deinen verbundenen Gmail-Account. Opens/Clicks werden via Gmail-API-Webhook zurückgemeldet — alles landet im Posteingang-Thread.', preview: msg ? { channel: 'mail', subject: msg.subject, body: msg.body.split('\n').filter(Boolean).slice(0,3).join(' ') } : null };
+  }
   if (t === 'notify_operator') return { title: 'Operator benachrichtigen', body: 'Ein interner Alert erscheint im Posteingang als roter Badge. Der nächste freie Agent übernimmt den Case manuell.', preview: null };
   return { title: nodeLabel(t), body: 'Dieser Schritt läuft automatisch ab.', preview: null };
 }
@@ -2049,156 +2176,261 @@ function SectionLabel({ children }) {
   return <div style={{ fontSize: 10.5, fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '.07em', marginBottom: 10 }}>{children}</div>;
 }
 
+function TemplateHeroPreview({ tpl }) {
+  // Finde die erste Agent-Nachricht (Mail bevorzugt) als Vorschau im Hero-Bild
+  const agentMsgs = (tpl.messages || []).filter(m => m.from === 'agent');
+  const mailMsg = agentMsgs.find(m => m.channel === 'mail');
+  const waMsg = agentMsgs.find(m => m.channel === 'whatsapp');
+  const preview = mailMsg || waMsg;
+  const isMail = preview?.channel === 'mail';
+
+  return (
+    <div style={{
+      position: 'relative',
+      width: '100%', height: '100%',
+      background: 'linear-gradient(135deg, #F8F7FC 0%, #FAFBFC 60%, #FFFFFF 100%)',
+      borderRadius: 12,
+      overflow: 'hidden',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      padding: 24,
+    }}>
+      {/* Dezente Deko-Kreise im Hintergrund */}
+      <span style={{ position: 'absolute', top: -60, right: -60, width: 180, height: 180, borderRadius: '50%', background: 'rgba(100,92,255,0.06)' }} />
+      <span style={{ position: 'absolute', bottom: -40, left: -40, width: 120, height: 120, borderRadius: '50%', background: 'rgba(100,92,255,0.04)' }} />
+
+      {preview ? (
+        /* Stilisierter Device-Rahmen mit Mail/WhatsApp-Vorschau */
+        <div style={{
+          position: 'relative', zIndex: 1,
+          width: '100%', maxWidth: 300,
+          background: '#FFFFFF',
+          borderRadius: 14,
+          border: '1px solid rgba(226,232,240,0.9)',
+          boxShadow: '0 20px 40px -18px rgba(15,23,42,0.18), 0 4px 10px -4px rgba(15,23,42,0.06)',
+          overflow: 'hidden',
+          transform: 'rotate(-1.5deg)',
+        }}>
+          {/* Device-Header (Mac-Style Ampel) */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '9px 12px', borderBottom: '1px solid rgba(226,232,240,0.7)', background: '#FAFBFC' }}>
+            <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#F1F5F9' }} />
+            <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#F1F5F9' }} />
+            <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#F1F5F9' }} />
+            <span style={{ flex: 1 }} />
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 9.5, fontWeight: 500, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '.05em' }}>
+              {isMail ? <Mail size={9} strokeWidth={1.8} /> : <MessageCircle size={9} strokeWidth={1.8} />}
+              {isMail ? 'Mail' : 'WhatsApp'}
+            </span>
+          </div>
+          {/* Inhalt */}
+          <div style={{ padding: '14px 16px 16px' }}>
+            {isMail && preview.subject && (
+              <>
+                <div style={{ fontSize: 10, fontWeight: 500, color: '#94A3B8', marginBottom: 3 }}>An: {'{{customer}}@kunde.de'}</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: '#0F172A', marginBottom: 10, lineHeight: 1.35 }}>{preview.subject}</div>
+              </>
+            )}
+            <div style={{ fontSize: 11.5, color: '#475569', lineHeight: 1.55, whiteSpace: 'pre-wrap', display: '-webkit-box', WebkitLineClamp: 7, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+              {preview.body.split('\n').filter(Boolean).slice(0, 5).join('\n')}
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* Fallback: Platzhalter für Bild */
+        <div style={{ position: 'relative', zIndex: 1, textAlign: 'center', color: '#94A3B8' }}>
+          <div style={{
+            width: 72, height: 72, borderRadius: 16,
+            background: '#FFFFFF',
+            border: '1px solid rgba(226,232,240,0.9)',
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+            marginBottom: 14,
+            boxShadow: '0 8px 20px -12px rgba(15,23,42,0.15)',
+          }}>
+            <Sparkles size={28} color="#CBD5E1" strokeWidth={1.4} />
+          </div>
+          <div style={{ fontSize: 12, fontWeight: 500 }}>Vorschau folgt</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function TemplateDetailModal({ tpl, onClose, onUseTemplate }) {
   if (!tpl) return null;
+  const integrations = inferIntegrations(tpl);
   return (
     <>
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.4)', zIndex: 50 }} />
       <div style={{
         position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%,-50%)',
-        width: 'min(94vw, 780px)', maxHeight: '88vh', overflow: 'hidden',
-        background: '#FFFFFF', borderRadius: 14, boxShadow: '0 20px 50px rgba(15,23,42,0.25)',
+        width: 'min(96vw, 1080px)', height: 'min(90vh, 780px)', overflow: 'hidden',
+        background: '#FFFFFF', borderRadius: 14, boxShadow: '0 24px 48px -12px rgba(15,23,42,0.22), 0 8px 20px -8px rgba(15,23,42,0.08)',
         zIndex: 51, display: 'flex', flexDirection: 'column',
       }}>
-        {/* Header (Posteingang: 52px) */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 52, padding: '0 22px', borderBottom: '1px solid rgba(226,232,240,0.7)', flexShrink: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-            <CategoryLabel cat={tpl.category} />
-            {tpl.recommended && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10, fontWeight: 600, color: '#B45309', background: '#FEF3C7', padding: '2px 7px', borderRadius: 4 }}>
-                <Sparkles size={9} strokeWidth={2} /> Empfohlen
-              </span>
-            )}
-          </div>
-          <button onClick={onClose} style={{ width: 28, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748B', borderRadius: 6 }}>
-            <X size={16} strokeWidth={1.75} />
-          </button>
-        </div>
-        <div style={{ flex: 1, overflowY: 'auto', padding: '22px 26px 26px' }}>
-          <h2 style={{ fontSize: 22, fontWeight: 600, color: '#0F172A', margin: '0 0 6px', letterSpacing: '-0.015em' }}>{tpl.name}</h2>
-          <p style={{ fontSize: 13, color: '#64748B', margin: '0 0 16px' }}>{tpl.oneliner}</p>
-          <p style={{ fontSize: 13.5, color: '#334155', lineHeight: 1.65, margin: '0 0 22px' }}>{tpl.description}</p>
+        {/* Close button — absolute top-right, überlappt beide Spalten */}
+        <button onClick={onClose} style={{ position: 'absolute', top: 16, right: 16, zIndex: 3, width: 32, height: 32, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 'none', background: '#FFFFFF', cursor: 'pointer', color: '#64748B', borderRadius: 8, boxShadow: '0 1px 2px rgba(15,23,42,0.06)' }}>
+          <X size={16} strokeWidth={1.75} />
+        </button>
 
-          {/* Wann läuft dieser Flow */}
-          {tpl.when && (
-            <div style={{ marginBottom: 22 }}>
-              <SectionLabel>Wann läuft dieser Flow?</SectionLabel>
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '12px 14px', background: '#FAFBFC', border: '1px solid rgba(226,232,240,0.7)', borderRadius: 10 }}>
-                <span style={{ width: 28, height: 28, borderRadius: 6, flexShrink: 0, background: '#0F172A', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Zap size={13} color="#FFFFFF" strokeWidth={1.8} />
-                </span>
-                <span style={{ fontSize: 12.5, color: '#334155', lineHeight: 1.55, paddingTop: 5 }}>{tpl.when}</span>
-              </div>
+        {/* Body: 2 Spalten, Footer darunter */}
+        <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
+          {/* LINKE SPALTE — scrollbar, Content */}
+          <div style={{ overflowY: 'auto', padding: '44px 44px 32px' }}>
+            <div style={{ marginBottom: 14 }}>
+              <CategoryLabel cat={tpl.category} />
             </div>
-          )}
+            <h2 style={{ fontSize: 26, fontWeight: 600, color: '#0F172A', margin: 0, lineHeight: 1.2, letterSpacing: '-0.02em' }}>{tpl.name}</h2>
+            <p style={{ fontSize: 15, color: '#64748B', marginTop: 10, marginBottom: 0, lineHeight: 1.55 }}>{tpl.oneliner}</p>
 
-          {/* Channels */}
-          {tpl.channels?.length > 0 && (
-            <div style={{ marginBottom: 22 }}>
-              <SectionLabel>Verwendete Kanäle</SectionLabel>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {tpl.channels.map(ch => CHANNEL_LOGOS[ch] && (
-                  <span key={ch} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 10px 5px 6px', borderRadius: 999, background: '#FFFFFF', border: '1px solid rgba(226,232,240,0.7)', fontSize: 12, fontWeight: 500, color: '#334155' }}>
-                    <span style={{ width: 18, height: 18, borderRadius: 4, background: '#FFFFFF', border: '1px solid rgba(226,232,240,0.7)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                      <img src={CHANNEL_LOGOS[ch]} alt={ch} style={{ maxWidth: '75%', maxHeight: '75%', objectFit: 'contain' }} />
-                    </span>
-                    {ch.charAt(0).toUpperCase() + ch.slice(1)}
+            {/* Integrations als Chip-Row */}
+            {integrations.length > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 22 }}>
+                {integrations.map(ch => (
+                  <span key={ch} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '5px 12px 5px 6px', borderRadius: 999, background: '#FFFFFF', border: '1px solid rgba(226,232,240,0.8)', fontSize: 12, fontWeight: 500, color: '#475569' }}>
+                    <IntegrationChip channel={ch} size={20} />
+                    {CHANNEL_LABELS[ch] || ch}
                   </span>
                 ))}
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Flow-Ablauf — Tidio-Stil: links Erklärung, rechts Visual */}
-          <SectionLabel>So läuft dieser Flow Schritt für Schritt</SectionLabel>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {tpl.nodes.filter(n => n.type !== 'end').map((n, i, arr) => {
-              const meta = NODE_META[n.type] || {};
-              const exp = stepExplanation(n, tpl);
-              return (
-                <div key={n.id} style={{
-                  display: 'grid', gridTemplateColumns: '1fr 220px', gap: 16,
-                  padding: 16, background: '#FFFFFF',
-                  border: '1px solid rgba(226,232,240,0.7)', borderRadius: 10,
-                  boxShadow: '0 1px 2px rgba(15,23,42,0.03)',
-                }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+            {/* Beschreibung */}
+            <p style={{ fontSize: 14, color: '#334155', lineHeight: 1.75, margin: '28px 0 32px' }}>{tpl.description}</p>
+
+            {/* Wann läuft dieser Flow */}
+            {tpl.when && (
+              <div style={{ marginBottom: 32 }}>
+                <SectionLabel>Wann läuft dieser Flow?</SectionLabel>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px', background: '#FAFBFC', border: '1px solid rgba(226,232,240,0.7)', borderRadius: 10 }}>
+                  <span style={{ width: 28, height: 28, borderRadius: 8, flexShrink: 0, background: '#FFFFFF', border: '1px solid rgba(226,232,240,0.8)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Zap size={13} color="#645CFF" strokeWidth={1.8} />
+                  </span>
+                  <span style={{ fontSize: 13, color: '#334155', lineHeight: 1.6, paddingTop: 4 }}>{tpl.when}</span>
+                </div>
+              </div>
+            )}
+
+            {/* Flow-Ablauf — kompaktere Steps ohne rechte Preview-Box (die lebt jetzt in der rechten Modal-Spalte) */}
+            <SectionLabel>So läuft dieser Flow Schritt für Schritt</SectionLabel>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {tpl.nodes.filter(n => n.type !== 'end').map((n, i) => {
+                const meta = NODE_META[n.type] || {};
+                const exp = stepExplanation(n, tpl);
+                return (
+                  <div key={n.id} style={{
+                    padding: '16px 18px', background: '#FFFFFF',
+                    border: '1px solid rgba(226,232,240,0.7)', borderRadius: 12,
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                       <span style={{
                         width: 22, height: 22, borderRadius: 999, flexShrink: 0,
-                        background: '#0F172A', color: '#FFFFFF',
+                        background: '#F1F5F9', color: '#475569',
                         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                         fontSize: 11, fontWeight: 600,
                       }}>{i + 1}</span>
+                      {meta.logo && (
+                        <span style={{ width: 22, height: 22, borderRadius: 6, background: '#FFFFFF', border: '1px solid rgba(226,232,240,0.8)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
+                          <img src={meta.logo} alt="" style={{ maxWidth: '72%', maxHeight: '72%', objectFit: 'contain' }} />
+                        </span>
+                      )}
                       <span style={{
-                        display: 'inline-flex', alignItems: 'center', gap: 5,
-                        fontSize: 10, fontWeight: 600, color: '#64748B',
+                        fontSize: 10.5, fontWeight: 500, color: '#94A3B8',
                         textTransform: 'uppercase', letterSpacing: '.06em',
                       }}>
                         {meta.kind === 'trigger' ? 'Auslöser' : meta.kind === 'cond' ? 'Bedingung' : meta.kind === 'action' ? 'Aktion' : 'Warten'}
                       </span>
                     </div>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: '#0F172A', marginBottom: 6, letterSpacing: '-0.005em' }}>
+                    <div style={{ fontSize: 14.5, fontWeight: 600, color: '#0F172A', marginBottom: 6 }}>
                       {exp.title}
                     </div>
-                    <div style={{ fontSize: 12.5, color: '#475569', lineHeight: 1.6 }}>
+                    <div style={{ fontSize: 13, color: '#475569', lineHeight: 1.65 }}>
                       {exp.body}
                     </div>
                   </div>
-                  {/* Rechts: Visual-Platzhalter oder Message-Preview */}
-                  <div style={{
-                    width: 220, height: 140, borderRadius: 8, flexShrink: 0,
-                    background: exp.preview ? '#FFFFFF' : 'linear-gradient(135deg, #EEF0FF 0%, #F8F7FF 60%, #FFFFFF 100%)',
-                    border: '1px solid rgba(226,232,240,0.7)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    overflow: 'hidden', position: 'relative',
-                  }}>
-                    {exp.preview ? (
-                      <div style={{ padding: 12, width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 6, fontSize: 9.5, fontWeight: 600, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '.05em' }}>
-                          {exp.preview.channel === 'mail' ? <Mail size={9} strokeWidth={1.8} /> : <MessageCircle size={9} strokeWidth={1.8} />}
-                          {exp.preview.channel === 'mail' ? 'Mail' : 'WhatsApp'}
-                        </div>
-                        {exp.preview.subject && <div style={{ fontSize: 11, fontWeight: 600, color: '#0F172A', marginBottom: 4 }}>{exp.preview.subject}</div>}
-                        <div style={{ fontSize: 10.5, color: '#475569', lineHeight: 1.45, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 5, WebkitBoxOrient: 'vertical' }}>
-                          {exp.preview.body}
-                        </div>
-                      </div>
-                    ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, color: '#94A3B8' }}>
-                        <span style={{
-                          width: 44, height: 44, borderRadius: 10,
-                          background: meta.kind === 'trigger' ? '#0F172A' : '#FFFFFF',
-                          border: meta.kind !== 'trigger' ? '1px solid rgba(226,232,240,0.7)' : 'none',
-                          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                          boxShadow: '0 1px 2px rgba(15,23,42,0.04)',
-                        }}>
-                          {meta.logo
-                            ? <img src={meta.logo} alt="" style={{ width: 22, height: 22, objectFit: 'contain' }} />
-                            : meta.Icon && <meta.Icon size={20} color={meta.kind === 'trigger' ? '#FFFFFF' : (meta.color || '#64748B')} strokeWidth={1.6} />}
-                        </span>
-                        <span style={{ fontSize: 10.5, fontWeight: 500 }}>{nodeLabel(n.type)}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
+          </div>
+
+          {/* RECHTE SPALTE — Preview, sticky, eigener Hintergrund */}
+          <div style={{
+            background: 'linear-gradient(155deg, #F8F7FC 0%, #F3F2FA 60%, #EFEEF7 100%)',
+            borderLeft: '1px solid rgba(226,232,240,0.7)',
+            display: 'flex', flexDirection: 'column',
+            overflow: 'hidden',
+            position: 'relative',
+          }}>
+            {/* Dezente Deko-Kreise im Hintergrund */}
+            <span style={{ position: 'absolute', top: -80, right: -80, width: 220, height: 220, borderRadius: '50%', background: 'rgba(100,92,255,0.08)', pointerEvents: 'none' }} />
+            <span style={{ position: 'absolute', bottom: -60, left: -60, width: 160, height: 160, borderRadius: '50%', background: 'rgba(100,92,255,0.05)', pointerEvents: 'none' }} />
+
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '44px 36px', position: 'relative', zIndex: 1, minHeight: 0 }}>
+              {/* Überschrift über Preview */}
+              <div style={{ fontSize: 10.5, fontWeight: 600, color: '#645CFF', textTransform: 'uppercase', letterSpacing: '.07em', marginBottom: 18, alignSelf: 'flex-start' }}>
+                Vorschau
+              </div>
+
+              {/* Das Platzhalter-Bild / der Device-Mock */}
+              <div style={{ width: '100%', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 0 }}>
+                <TemplateHeroPreview tpl={tpl} />
+              </div>
+
+              {/* Caption unter der Preview */}
+              <div style={{ fontSize: 12, color: '#64748B', marginTop: 20, textAlign: 'center', lineHeight: 1.5, maxWidth: 280 }}>
+                So sieht die Nachricht aus, die dein Kunde bekommt — direkt mit deinen Shop-Daten personalisiert.
+              </div>
+            </div>
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 22px', borderTop: '1px solid rgba(226,232,240,0.7)', background: '#FAFBFC', flexShrink: 0 }}>
-          <span style={{ fontSize: 11.5, color: '#94A3B8' }}>{tpl.uses} aktive Nutzer</span>
+
+        {/* Footer */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 44px', borderTop: '1px solid rgba(226,232,240,0.7)', background: '#FFFFFF', flexShrink: 0 }}>
+          <span style={{ fontSize: 12.5, color: '#94A3B8' }}>
+            {(tpl.uses ?? 0).toLocaleString('de-DE')} User nutzen dieses Template
+          </span>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={onClose} type="button" style={{ height: 34, padding: '0 14px', borderRadius: 6, border: '1px solid #E2E8F0', background: '#FFFFFF', color: '#475569', fontSize: 12, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>
+            <button onClick={onClose} type="button" style={{ height: 36, padding: '0 16px', borderRadius: 8, border: '1px solid rgba(226,232,240,0.8)', background: '#FFFFFF', color: '#475569', fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>
               Schließen
             </button>
-            <button onClick={() => onUseTemplate(tpl)} type="button" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 34, padding: '0 16px', border: 'none', borderRadius: 6, background: '#0F172A', color: '#FFFFFF', fontSize: 12, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>
-              Template übernehmen <ArrowRight size={12} strokeWidth={2} />
+            <button onClick={() => onUseTemplate(tpl)} type="button" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 36, padding: '0 18px', border: 'none', borderRadius: 8, background: '#645CFF', color: '#FFFFFF', fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 1px 2px rgba(100,92,255,0.3)' }}>
+              Template übernehmen <ArrowRight size={13} strokeWidth={2} />
             </button>
           </div>
         </div>
       </div>
     </>
+  );
+}
+
+function CategoryTabButton({ cat, active, onClick }) {
+  const [hov, setHov] = useState(false);
+  const meta = CAT_META[cat.key];
+  const Icon = meta.Icon;
+  const showAccent = active || hov;
+  const hoverFill = hov && !active;
+  return (
+    <button type="button" onClick={onClick}
+      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+      style={{
+        display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 6,
+        padding: '14px 12px 16px', marginBottom: -1,
+        background: hoverFill ? '#F1F5F9' : 'transparent',
+        borderRadius: '10px 10px 0 0',
+        border: 'none', cursor: 'pointer',
+        borderBottom: `2px solid ${active ? '#645CFF' : 'transparent'}`,
+        fontFamily: 'inherit',
+        minWidth: 80,
+        transition: 'background 160ms ease, border-color 160ms ease',
+      }}>
+      <Icon size={22}
+        color={showAccent ? '#645CFF' : '#94A3B8'}
+        strokeWidth={1.6}
+        style={{ transition: 'color 160ms ease' }} />
+      <span style={{
+        fontSize: 13, fontWeight: active ? 600 : 500,
+        color: active ? '#0F172A' : hov ? '#0F172A' : '#64748B',
+        transition: 'color 160ms ease',
+      }}>{cat.label}</span>
+    </button>
   );
 }
 
@@ -2250,31 +2482,16 @@ function TemplateGallery({ onUseTemplate, onOpenEditor, flows, onSelectFlow }) {
       {/* Tab row — Tidio style: vertical icon + label (CENTERED) */}
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 56, padding: '0 48px', borderBottom: '1px solid rgba(226,232,240,0.7)' }}>
         {FLOW_CATEGORIES.filter(c => {
-          // Hide categories that have 0 matching templates for current persona
           if (c.key === 'all') return true;
           return FLOW_TEMPLATES.some(t => t.category === c.key && (!persona || !t.personas || t.personas.includes(persona)));
-        }).map(c => {
-          const meta = CAT_META[c.key];
-          const Icon = meta.Icon;
-          const active = cat === c.key;
-          return (
-            <button key={c.key} type="button" onClick={() => setCat(c.key)}
-              style={{
-                display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 6,
-                padding: '14px 4px 16px', marginBottom: -1,
-                background: 'transparent', border: 'none', cursor: 'pointer',
-                borderBottom: `2px solid ${active ? '#0F172A' : 'transparent'}`,
-                fontFamily: 'inherit',
-                minWidth: 80,
-              }}>
-              <Icon size={22} color={active ? '#0F172A' : '#94A3B8'} strokeWidth={1.6} />
-              <span style={{
-                fontSize: 13, fontWeight: active ? 600 : 500,
-                color: active ? '#0F172A' : '#64748B',
-              }}>{c.label}</span>
-            </button>
-          );
-        })}
+        }).map(c => (
+          <CategoryTabButton
+            key={c.key}
+            cat={c}
+            active={cat === c.key}
+            onClick={() => setCat(c.key)}
+          />
+        ))}
       </div>
 
       {/* Grid — 4 cols, first item spans 2 (featured), generous padding */}
@@ -2313,86 +2530,96 @@ function MyFlowsView({ flows, onToggle, onOpen, onGotoTemplates, onCreateBlank }
     });
   }, [flows, filterStatus, search]);
 
+  // Stats im Autopilot-Übersicht-Stil: flache Info-Blöcke mit Dividern, keine Cards
+  const kpis = [
+    { label: 'Ausgeführt',   value: executed.toLocaleString('de-DE'), hint: 'Gesamte Flow-Läufe' },
+    { label: 'Engagement',    value: `${avgEngagement}%`,              hint: 'Kunden-Reaktionsquote' },
+    { label: 'Aktive Flows',  value: `${activeCount}/${flows.length}`, hint: 'Aktuell live' },
+  ];
+
   return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '24px 48px 56px' }}>
+    <div style={{ flex: 1, overflowY: 'auto', padding: '24px 48px 56px', background: '#FFFFFF' }}>
       {/* Top-right actions */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginBottom: 20 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginBottom: 4 }}>
         <button type="button" onClick={onCreateBlank}
-          style={{ height: 32, padding: '0 14px', borderRadius: 8, border: '1px solid rgba(226,232,240,0.8)', background: '#FFFFFF', color: '#334155', fontSize: 12.5, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 120ms' }}>
+          style={{ height: 34, padding: '0 14px', borderRadius: 8, border: '1px solid #E5E7EB', background: '#FFFFFF', color: '#334155', fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>
           Von Grund auf
         </button>
         <button type="button" onClick={onGotoTemplates}
-          style={{ height: 32, padding: '0 14px', borderRadius: 8, border: 'none', background: '#645CFF', color: '#FFFFFF', fontSize: 12.5, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 6, boxShadow: '0 1px 2px rgba(100,92,255,0.3)' }}>
+          style={{ height: 34, padding: '0 14px', borderRadius: 8, border: 'none', background: '#645CFF', color: '#FFFFFF', fontSize: 13, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 6, boxShadow: '0 1px 2px rgba(100,92,255,0.3)' }}>
           <Plus size={12} strokeWidth={2} /> Aus Vorlage
         </button>
       </div>
 
-      {/* KPI-Karten — Posteingang-Stil: kein Border, nur leichter Shadow */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 24 }}>
-        {[
-          { label: 'Ausgeführt', value: executed.toLocaleString('de-DE'), hint: 'Gesamte Flow-Läufe', accent: false },
-          { label: 'Engagement', value: `${avgEngagement}%`, hint: 'Kunden-Reaktionsquote', accent: true },
-          { label: 'Aktive Flows', value: `${activeCount}/${flows.length}`, hint: 'Aktuell live', accent: false },
-        ].map(k => (
-          <div key={k.label} style={{ background: '#FFFFFF', borderRadius: 10, padding: '16px 18px', boxShadow: '0 0 0 1px rgba(226,232,240,0.6), 0 1px 2px rgba(15,23,42,0.02)' }}>
-            <div style={{ fontSize: 11, fontWeight: 500, color: '#64748B', marginBottom: 6, letterSpacing: '-0.005em' }}>{k.label}</div>
-            <div style={{ fontSize: 24, fontWeight: 600, color: k.accent ? '#645CFF' : '#0F172A', letterSpacing: '-0.025em', lineHeight: 1.1 }}>{k.value}</div>
-            <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 5 }}>{k.hint}</div>
+      {/* Stats-Zeile — Autopilot-Stil: keine Cards, nur horizontale Divider oben/unten, vertikale Divider dazwischen */}
+      <div style={{ display: 'flex', marginTop: 20, paddingTop: 22, paddingBottom: 22, borderTop: '1px solid #E5E7EB', borderBottom: '1px solid #E5E7EB' }}>
+        {kpis.map((k, i) => (
+          <div key={k.label} style={{
+            flex: 1,
+            paddingLeft: i === 0 ? 0 : 32,
+            paddingRight: i === kpis.length - 1 ? 0 : 32,
+            borderRight: i === kpis.length - 1 ? 'none' : '1px solid #E5E7EB',
+          }}>
+            <div style={{ fontSize: 11, fontWeight: 500, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              {k.label}
+            </div>
+            <div style={{ fontSize: 28, fontWeight: 600, color: '#1A1F36', letterSpacing: '-0.02em', marginTop: 8, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
+              {k.value}
+            </div>
+            <div style={{ fontSize: 12, color: '#9CA3AF', marginTop: 8 }}>
+              {k.hint}
+            </div>
           </div>
         ))}
       </div>
 
-      {/* Filter-Leiste */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-        <span style={{ fontSize: 12, fontWeight: 500, color: '#64748B' }}>
+      {/* Section-Header + Filter-Leiste */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 32, marginBottom: 14 }}>
+        <h2 style={{ fontSize: 16, fontWeight: 600, color: '#1A1F36', margin: 0, letterSpacing: '-0.01em' }}>
           {rows.length} {rows.length === 1 ? 'Flow' : 'Flows'}
-        </span>
+        </h2>
         <div style={{ flex: 1 }} />
         <div style={{ position: 'relative', width: 220 }}>
-          <Search size={12} color="#94A3B8" strokeWidth={1.8} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }} />
+          <Search size={13} color="#94A3B8" strokeWidth={1.8} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)' }} />
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Suchen…"
-            style={{ width: '100%', height: 30, fontSize: 12, border: '1px solid rgba(226,232,240,0.8)', borderRadius: 6, padding: '0 10px 0 28px', color: '#334155', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', background: '#FFFFFF' }} />
+            style={{ width: '100%', height: 34, fontSize: 13, border: '1px solid #E5E7EB', borderRadius: 8, padding: '0 12px 0 32px', color: '#334155', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', background: '#FFFFFF' }} />
         </div>
         <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
-          style={{ height: 30, border: '1px solid rgba(226,232,240,0.8)', borderRadius: 6, background: '#FFFFFF', padding: '0 10px', fontSize: 12, color: '#475569', fontFamily: 'inherit', cursor: 'pointer' }}>
+          style={{ height: 34, border: '1px solid #E5E7EB', borderRadius: 8, background: '#FFFFFF', padding: '0 12px', fontSize: 13, color: '#475569', fontFamily: 'inherit', cursor: 'pointer' }}>
           <option value="all">Alle Status</option>
           <option value="active">Nur aktive</option>
           <option value="paused">Nur pausierte</option>
         </select>
-        <select value={filterTrigger} onChange={e => setFilterTrigger(e.target.value)}
-          style={{ height: 30, border: '1px solid rgba(226,232,240,0.8)', borderRadius: 6, background: '#FFFFFF', padding: '0 10px', fontSize: 12, color: '#475569', fontFamily: 'inherit', cursor: 'pointer' }}>
-          <option value="all">Alle Trigger</option>
-        </select>
       </div>
 
-      {/* Tabelle — Posteingang-Stil: weiche Shadows, Lila-Hover */}
-      <div style={{ background: '#FFFFFF', borderRadius: 10, overflow: 'hidden', boxShadow: '0 0 0 1px rgba(226,232,240,0.6), 0 1px 2px rgba(15,23,42,0.02)' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px 140px 90px 40px', padding: '11px 18px', borderBottom: '1px solid rgba(226,232,240,0.7)', fontSize: 11, fontWeight: 500, color: '#94A3B8', background: '#FAFAFC' }}>
+      {/* Flache Tabelle — keine Shadow-Wrapper, nur horizontale Border-Rows (Autopilot/Retouren-Stil) */}
+      <div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px 140px 90px 40px', padding: '10px 4px', borderBottom: '1px solid #E5E7EB', fontSize: 11, fontWeight: 500, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
           <span>Name</span>
           <span>Ausgeführt</span>
           <span>Engagement</span>
           <span>Aktiv</span>
           <span />
         </div>
-        {rows.map((f, idx) => (
+        {rows.map((f) => (
           <div key={f.id} onClick={() => onOpen(f.id)}
             style={{
               display: 'grid', gridTemplateColumns: '1fr 140px 140px 90px 40px',
-              padding: '13px 18px', alignItems: 'center',
-              borderTop: idx === 0 ? 'none' : '1px solid rgba(226,232,240,0.5)',
+              padding: '16px 4px', alignItems: 'center',
+              borderBottom: '1px solid #F1F5F9',
               cursor: 'pointer', transition: 'background 120ms',
             }}
-            onMouseEnter={e => e.currentTarget.style.background = '#F8F7FC'}
-            onMouseLeave={e => e.currentTarget.style.background = '#FFFFFF'}>
+            onMouseEnter={e => e.currentTarget.style.background = '#FAFBFC'}
+            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-              <span style={{ width: 7, height: 7, borderRadius: '50%', background: f.active ? '#645CFF' : '#CBD5E1', boxShadow: f.active ? '0 0 6px rgba(100,92,255,0.5)' : 'none', flexShrink: 0 }} />
-              <span style={{ fontSize: 13, fontWeight: 500, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', letterSpacing: '-0.005em' }}>{f.name}</span>
+              <span style={{ width: 7, height: 7, borderRadius: '50%', background: f.active ? '#645CFF' : '#CBD5E1', flexShrink: 0 }} />
+              <span style={{ fontSize: 13.5, fontWeight: 500, color: '#1A1F36', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', letterSpacing: '-0.005em' }}>{f.name}</span>
             </div>
-            <span style={{ fontSize: 12.5, color: '#475569' }}>
-              {f.runs > 0 ? `${f.runs} Läufe` : <span style={{ color: '#94A3B8' }}>—</span>}
+            <span style={{ fontSize: 13, color: '#475569', fontVariantNumeric: 'tabular-nums' }}>
+              {f.runs > 0 ? `${f.runs.toLocaleString('de-DE')} Läufe` : <span style={{ color: '#9CA3AF' }}>—</span>}
             </span>
-            <span style={{ fontSize: 12.5, color: '#475569' }}>
-              {f.runs > 0 ? `${Math.min(98, 40 + (f.runs % 50))}%` : <span style={{ color: '#94A3B8' }}>—</span>}
+            <span style={{ fontSize: 13, color: '#475569', fontVariantNumeric: 'tabular-nums' }}>
+              {f.runs > 0 ? `${Math.min(98, 40 + (f.runs % 50))}%` : <span style={{ color: '#9CA3AF' }}>—</span>}
             </span>
             <div onClick={e => { e.stopPropagation(); onToggle(f.id); }}
               style={{
@@ -2406,13 +2633,13 @@ function MyFlowsView({ flows, onToggle, onOpen, onGotoTemplates, onCreateBlank }
               }} />
             </div>
             <button type="button" onClick={e => e.stopPropagation()}
-              style={{ width: 26, height: 26, borderRadius: 6, border: 'none', background: 'transparent', cursor: 'pointer', color: '#94A3B8', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+              style={{ width: 28, height: 28, borderRadius: 6, border: 'none', background: 'transparent', cursor: 'pointer', color: '#94A3B8', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
               <MoreHorizontal size={14} strokeWidth={1.8} />
             </button>
           </div>
         ))}
         {rows.length === 0 && (
-          <div style={{ padding: 40, textAlign: 'center', color: '#94A3B8', fontSize: 13 }}>
+          <div style={{ padding: '48px 0', textAlign: 'center', color: '#94A3B8', fontSize: 13 }}>
             Keine Flows passen zu den Filtern.
           </div>
         )}
@@ -2821,10 +3048,21 @@ export default function SupplierFlowsView() {
     gallery:   `${FLOW_TEMPLATES.length} Vorlagen · ${FLOW_CATEGORIES.length - 1} Kategorien`,
     analytics: `Aggregierte Auswertung aller Flows`,
   };
+  const titleByView = {
+    myflows:   { title: 'Meine Flows', subtitle: 'Deine aktiven Automationen im Überblick — pausieren, bearbeiten, auswerten.' },
+    gallery:   { title: 'Vorlagen',    subtitle: 'Fertig konfigurierte Flows — per Klick in deinen Workspace übernehmen.' },
+    analytics: { title: 'Analyse',     subtitle: 'Performance aller Flows: Läufe, Engagement und Conversion im Vergleich.' },
+  };
+  const currentTitle = titleByView[view] || titleByView.myflows;
   const renderHeaderTabs = () => (
-    <div style={{ background: '#F8F7FC', flexShrink: 0, padding: '32px 48px 14px' }}>
-      <h1 style={{ fontSize: 30, fontWeight: 700, color: '#0F172A', margin: 0, letterSpacing: '-0.025em', lineHeight: 1.15 }}>Flows</h1>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 28, marginTop: 16 }}>
+    <div style={{ background: '#FFFFFF', flexShrink: 0, padding: '24px 28px 0' }}>
+      <h1 style={{ fontSize: 22, fontWeight: 600, color: '#1A1F36', margin: 0, lineHeight: 1.3 }}>
+        {currentTitle.title}
+      </h1>
+      <p style={{ fontSize: 14, fontWeight: 400, color: '#6B7280', marginTop: 4, marginBottom: 0 }}>
+        {currentTitle.subtitle}
+      </p>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 28, marginTop: 18 }}>
         {[
           { key: 'myflows',   label: 'Meine Flows' },
           { key: 'gallery',   label: 'Vorlagen' },
@@ -2855,7 +3093,7 @@ export default function SupplierFlowsView() {
 
   if (view === 'myflows') {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', minHeight: 0, background: '#F8F7FC', overflow: 'hidden' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', minHeight: 0, background: '#FFFFFF', overflow: 'hidden' }}>
         {renderHeaderTabs()}
         <MyFlowsView
           flows={visibleFlows}
@@ -2888,7 +3126,7 @@ export default function SupplierFlowsView() {
 
   if (view === 'gallery') {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', minHeight: 0, background: '#F8F7FC', overflow: 'hidden' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', minHeight: 0, background: '#FFFFFF', overflow: 'hidden' }}>
         {renderHeaderTabs()}
         <TemplateGallery
           onUseTemplate={useTemplate}
@@ -2902,7 +3140,7 @@ export default function SupplierFlowsView() {
 
   if (view === 'analytics') {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', minHeight: 0, background: '#F8F7FC', overflow: 'hidden' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', minHeight: 0, background: '#FFFFFF', overflow: 'hidden' }}>
         {renderHeaderTabs()}
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ textAlign: 'center', maxWidth: 400, padding: 40 }}>
@@ -2918,7 +3156,7 @@ export default function SupplierFlowsView() {
   }
 
   return (
-    <div ref={editorRef} style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', minHeight: 0, background: '#F8F7FC', overflow: 'hidden' }}>
+    <div ref={editorRef} style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', minHeight: 0, background: '#FFFFFF', overflow: 'hidden' }}>
       {/* ── Header (Tidio-Stil) ───────────────────────────────────── */}
       <div style={{ height: 56, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px', background: '#FFFFFF', boxShadow: '0 1px 0 rgba(226,232,240,0.7)', flexShrink: 0, zIndex: 20 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>

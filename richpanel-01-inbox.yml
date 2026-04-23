@@ -1,0 +1,204 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e4]:
+    - generic [ref=e5]:
+      - img [ref=e12] [cursor=pointer]
+      - generic [ref=e14]:
+        - generic [ref=e15]:
+          - link [ref=e16] [cursor=pointer]:
+            - /url: /home
+            - img [ref=e19]
+          - link [ref=e21] [cursor=pointer]:
+            - /url: /conversations
+            - img [ref=e24]
+          - link [ref=e26] [cursor=pointer]:
+            - /url: /configure
+            - img [ref=e29]
+          - link [ref=e31] [cursor=pointer]:
+            - /url: /analytics
+            - img [ref=e34]
+          - link [ref=e36] [cursor=pointer]:
+            - /url: /insights/people
+            - img [ref=e39]
+          - link [ref=e42] [cursor=pointer]:
+            - /url: /campaigns/all-campaigns/all
+            - img [ref=e45]
+          - link [ref=e48] [cursor=pointer]:
+            - /url: /channels/emails
+            - img [ref=e51]
+        - progressbar [ref=e57] [cursor=pointer]:
+          - img [ref=e59]
+    - generic [ref=e62]:
+      - generic [ref=e66]:
+        - generic [ref=e67]:
+          - text: Your full-access free trial ends in
+          - strong [ref=e68]: 14 days
+        - button "Upgrade now" [ref=e69] [cursor=pointer]
+      - generic [ref=e70]:
+        - generic [ref=e72]:
+          - generic [ref=e75]: Inbox
+          - generic [ref=e76]:
+            - generic [ref=e77]:
+              - generic [ref=e78]:
+                - generic [ref=e81] [cursor=pointer]: Compose
+                - generic [ref=e84] [cursor=pointer]: Search conversations
+              - generic [ref=e86]: VIEWS
+            - generic [ref=e94]:
+              - generic [ref=e95]:
+                - generic [ref=e97] [cursor=pointer]: Default
+                - generic [ref=e100]:
+                  - generic [ref=e102] [cursor=pointer]:
+                    - generic [ref=e105]: Live Chat
+                    - generic [ref=e108]: "0"
+                  - generic [ref=e110] [cursor=pointer]:
+                    - generic [ref=e111]:
+                      - img [ref=e113]
+                      - generic [ref=e114]: My Inbox
+                    - generic [ref=e116]:
+                      - generic [ref=e117]: "5"
+                      - generic [ref=e118]: "5"
+                  - generic [ref=e120] [cursor=pointer]:
+                    - generic [ref=e123]: Mentions
+                    - generic [ref=e126]: "0"
+                  - generic [ref=e128] [cursor=pointer]:
+                    - generic [ref=e131]: All
+                    - generic [ref=e134]: "5"
+                  - generic [ref=e136] [cursor=pointer]:
+                    - generic [ref=e139]: Unassigned
+                    - generic [ref=e142]: "0"
+                  - generic [ref=e144] [cursor=pointer]:
+                    - generic [ref=e147]: Drafts
+                    - generic [ref=e150]: "0"
+                  - generic [ref=e152] [cursor=pointer]:
+                    - generic [ref=e155]: Outbox
+                    - generic [ref=e158]: "0"
+              - generic [ref=e159]:
+                - generic [ref=e161] [cursor=pointer]: Tasks
+                - generic [ref=e164]:
+                  - generic [ref=e166] [cursor=pointer]:
+                    - generic [ref=e169]: All Tasks
+                    - generic [ref=e172]: "0"
+                  - generic [ref=e174] [cursor=pointer]:
+                    - generic [ref=e177]: My Tasks
+                    - generic [ref=e180]: "0"
+              - generic [ref=e181]:
+                - generic [ref=e183] [cursor=pointer]: Channels
+                - generic [ref=e186]:
+                  - generic [ref=e188] [cursor=pointer]:
+                    - generic [ref=e191]: Emails
+                    - generic [ref=e194]: "3"
+                  - generic [ref=e196] [cursor=pointer]:
+                    - generic [ref=e199]: Facebook
+                    - generic [ref=e202]: "1"
+                  - generic [ref=e204] [cursor=pointer]:
+                    - generic [ref=e207]: Instagram
+                    - generic [ref=e210]: "1"
+                  - generic [ref=e212] [cursor=pointer]:
+                    - generic [ref=e215]: Whatsapp
+                    - generic [ref=e218]: "0"
+                  - generic [ref=e220] [cursor=pointer]:
+                    - generic [ref=e223]: Aircall
+                    - generic [ref=e226]: "0"
+                  - generic [ref=e228] [cursor=pointer]:
+                    - generic [ref=e231]: JustCall
+                    - generic [ref=e234]: "0"
+                  - generic [ref=e236] [cursor=pointer]:
+                    - generic [ref=e239]: SMS
+                    - generic [ref=e242]: "0"
+              - generic [ref=e243]:
+                - generic [ref=e245] [cursor=pointer]: Shared Views
+                - generic [ref=e248]:
+                  - generic [ref=e250] [cursor=pointer]:
+                    - generic [ref=e253]: Awaiting Reply
+                    - generic [ref=e256]: "5"
+                  - generic [ref=e258] [cursor=pointer]:
+                    - generic [ref=e261]: Trash
+                    - generic [ref=e264]: "0"
+        - generic [ref=e266]:
+          - generic [ref=e268]:
+            - generic [ref=e269]:
+              - generic [ref=e273]: All
+              - generic [ref=e276]:
+                - generic [ref=e278] [cursor=pointer]:
+                  - generic [ref=e279]: Open
+                  - generic [ref=e280]: "5"
+                - generic [ref=e282] [cursor=pointer]:
+                  - generic [ref=e283]: Snoozed
+                  - generic [ref=e284]: "0"
+                - generic [ref=e286] [cursor=pointer]:
+                  - generic [ref=e287]: Closed
+                  - generic [ref=e288]: "0"
+            - generic [ref=e290]:
+              - generic [ref=e295] [cursor=pointer]: Add Filter
+              - generic [ref=e301] [cursor=pointer]: Newest
+            - generic [ref=e305]:
+              - generic [ref=e308] [cursor=pointer]:
+                - generic [ref=e309]:
+                  - generic [ref=e311]: Richpanel Team
+                  - generic [ref=e315]: Customer
+                - generic [ref=e316]:
+                  - generic [ref=e318]: Reply to Facebook comments
+                  - generic [ref=e321]: Connect your Facebook account
+                - generic [ref=e322]: open
+                - generic [ref=e324]: Alovo
+                - generic [ref=e328]:
+                  - img [ref=e331]
+                  - generic [ref=e333]: Louis Keßler (me)
+                - time [ref=e337]: 2h
+              - generic [ref=e339] [cursor=pointer]:
+                - generic [ref=e340]:
+                  - generic [ref=e342]: Richpanel Team
+                  - generic [ref=e346]: Customer
+                - generic [ref=e347]:
+                  - generic [ref=e349]: Reply to me
+                  - generic [ref=e352]: Hello There, Welcome to Richpanel. This is a sample email message. When a customer sends you an email, it will appear here like this. Reply to this message by using the reply box below.
+                - generic [ref=e353]: open
+                - generic [ref=e355]: Alovo
+                - generic [ref=e359]:
+                  - img [ref=e362]
+                  - generic [ref=e364]: Louis Keßler (me)
+                - time [ref=e368]: 2h
+              - generic [ref=e370] [cursor=pointer]:
+                - generic [ref=e371]:
+                  - generic [ref=e373]: Richpanel Team
+                  - generic [ref=e377]: Customer
+                - generic [ref=e378]:
+                  - generic [ref=e380]: Snooze Conversations
+                  - generic [ref=e383]: If you want to get to this conversation later, you can simply snooze this conversation by clicking the snooze icon on the top of this screen.
+                - generic [ref=e384]: open
+                - generic [ref=e386]: Alovo
+                - generic [ref=e390]:
+                  - img [ref=e393]
+                  - generic [ref=e395]: Louis Keßler (me)
+                - time [ref=e399]: 2h
+              - generic [ref=e401] [cursor=pointer]:
+                - generic [ref=e402]:
+                  - generic [ref=e404]: Richpanel Team
+                  - generic [ref=e408]: Customer
+                - generic [ref=e409]:
+                  - generic [ref=e411]: Reply to Instagram DMs
+                  - generic [ref=e414]: Connect your Instagram account
+                - generic [ref=e415]: open
+                - generic [ref=e417]: Alovo
+                - generic [ref=e421]:
+                  - img [ref=e424]
+                  - generic [ref=e426]: Louis Keßler (me)
+                - time [ref=e430]: 2h
+              - generic [ref=e432] [cursor=pointer]:
+                - generic [ref=e433]:
+                  - generic [ref=e435]: Richpanel Team
+                  - generic [ref=e439]: Customer
+                - generic [ref=e440]:
+                  - generic [ref=e442]: Add a private note
+                  - generic [ref=e445]: You can collaborate with team members by adding a private note inside conversations. Use the reply box below and click private note to leave a comment.
+                - generic [ref=e446]: open
+                - generic [ref=e448]: Alovo
+                - generic [ref=e452]:
+                  - img [ref=e455]
+                  - generic [ref=e457]: Louis Keßler (me)
+                - time [ref=e461]: 2h
+          - text: "  Type # to add a macro  "
+        - text: 
+    - text: 
+    - text: 
+  - button "Messenger Dummy Widget" [ref=e472] [cursor=pointer]:
+    - img [ref=e474]
