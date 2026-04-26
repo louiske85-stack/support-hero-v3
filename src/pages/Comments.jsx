@@ -1,6 +1,6 @@
 import React from 'react';
-import ComingSoonPanel from '@/components/shared/ComingSoonPanel';
+import CommentsShell from '@/components/comments/CommentsShell';
 
 export default function Comments() {
-  return <ComingSoonPanel title="Kommentare — Coming Soon" description="Hier kannst du bald alle Kommentare deiner Kunden verwalten." />;
+  return <CommentsShell />;
 }

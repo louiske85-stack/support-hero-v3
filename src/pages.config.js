@@ -99,6 +99,12 @@ import Register from './pages/Register';
 import Help from './pages/Help';
 import Notifications from './pages/Notifications';
 import Comments from './pages/Comments';
+import CommentsAutoHide from './pages/CommentsAutoHide';
+import CommentsAutoReply from './pages/CommentsAutoReply';
+import CommentsKI from './pages/CommentsKI';
+import CommentsTemplates from './pages/CommentsTemplates';
+import CommentsAccounts from './pages/CommentsAccounts';
+import CommentsSettings from './pages/CommentsSettings';
 import LiveChat from './pages/LiveChat';
 import Supplier from './pages/Supplier';
 import SLAPriority from './pages/SLAPriority';
@@ -157,6 +163,12 @@ export const PAGES = {
     "TestPreview": TestPreview,
     "Register": Register,
     "Comments": Comments,
+    "CommentsAutoHide": CommentsAutoHide,
+    "CommentsAutoReply": CommentsAutoReply,
+    "CommentsKI": CommentsKI,
+    "CommentsTemplates": CommentsTemplates,
+    "CommentsAccounts": CommentsAccounts,
+    "CommentsSettings": CommentsSettings,
     "LiveChat": LiveChat,
     "Supplier": Supplier,
     "Integrations": Integrations,

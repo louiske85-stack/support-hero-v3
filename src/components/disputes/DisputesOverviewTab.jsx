@@ -1,9 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   CreditCard, FileCheck, Hourglass, TrendingUp,
-  PlusCircle, Clock, ShieldAlert, Trophy, ChevronRight,
-  Gauge, ArrowRight, CheckCircle2, AlertCircle,
+  PlusCircle, ShieldAlert, Trophy, ExternalLink,
 } from 'lucide-react';
+import { getProviderDisputeUrl, getProviderLabel, openProviderDispute } from './providerLinks';
 
 // ─── Demo-Datenbasis (angelehnt an Chargeflow-Kennzahlen) ─────────────────
 // In Produktion würde das aus dem Disputes-Store kommen.
@@ -13,7 +13,6 @@ const DEMO_TOTALS = {
   underReview:      { count: 1, value: 249.99 },
   disputesRecovered:{ count: 1, value: 59.99 },
   disputesCreated:  { count: 6, value: 829.94 },
-  estimatedSavings: { minutes: 42, value: 312.50 },
   intentionalFraud: { count: 0, total: 6, value: 0 },
   winRate:          { rate: 0.5, recovery: 0.072 },
 };
@@ -69,6 +68,30 @@ function KpiCard({ icon: Icon, label, primary, primaryHint, secondary, secondary
 }
 
 // ─── Kompakte Liste "Jüngste Disputes" ────────────────────────────────────
+function WorkLink({ provider, disputeId }) {
+  const [hov, setHov] = useState(false);
+  const url = getProviderDisputeUrl(provider, disputeId);
+  if (!url) return null;
+  return (
+    <button
+      onClick={(e) => { e.stopPropagation(); openProviderDispute(provider, disputeId); }}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      title={`Beim ${getProviderLabel(provider)} bearbeiten`}
+      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium transition-all"
+      style={{
+        border: `1px solid ${hov ? '#CBD5E1' : '#E5E7EB'}`,
+        background: hov ? '#F9FAFB' : '#FFFFFF',
+        color: hov ? '#111827' : '#374151',
+        borderRadius: 6, fontFamily: 'inherit', cursor: 'pointer',
+      }}
+    >
+      Arbeiten
+      <ExternalLink className="w-3 h-3" strokeWidth={2} />
+    </button>
+  );
+}
+
 function RecentDisputeRow({ dispute, onClick }) {
   const statusLabel = {
     offen: 'Offen',
@@ -80,12 +103,11 @@ function RecentDisputeRow({ dispute, onClick }) {
   const urgent = dispute.status === 'offen' && dispute.days <= 3;
 
   return (
-    <button
-      onClick={onClick}
-      className="w-full text-left flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-gray-50"
+    <div
+      className="w-full flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-gray-50"
       style={{ borderBottom: '1px solid #F3F4F6' }}
     >
-      <div className="flex-1 min-w-0 flex items-center gap-6">
+      <button onClick={onClick} className="flex-1 min-w-0 flex items-center gap-6 text-left">
         <div style={{ minWidth: 68 }}>
           <span className="text-xs font-medium" style={{ color: '#645CFF' }}>
             #{dispute.id}
@@ -118,9 +140,9 @@ function RecentDisputeRow({ dispute, onClick }) {
             {dispute.days} Tage
           </span>
         </div>
-      </div>
-      <ChevronRight className="w-4 h-4 text-gray-400 flex-shrink-0" />
-    </button>
+      </button>
+      <WorkLink provider={dispute.provider} disputeId={dispute.id} />
+    </div>
   );
 }
 
@@ -170,14 +192,6 @@ export default function DisputesOverviewTab({ onNavigateToList }) {
         secondaryHint: 'Gesamtwert',
       },
       {
-        icon: Clock,
-        label: 'Geschätzte Ersparnis',
-        primary: `${t.estimatedSavings.minutes}m`,
-        primaryHint: 'Zeit gespart',
-        secondary: fmtEUR(t.estimatedSavings.value),
-        secondaryHint: 'Gespartes Kapital',
-      },
-      {
         icon: ShieldAlert,
         label: 'Absichtlicher Betrug',
         primary: fmtPct(t.intentionalFraud.count / Math.max(t.intentionalFraud.total, 1)),
@@ -197,85 +211,8 @@ export default function DisputesOverviewTab({ onNavigateToList }) {
     ];
   }, []);
 
-  // Automation-Readiness-Score — Chargeflow's "Automation Optimization"
-  // Anteil erledigter Setup-Items (Demo-Werte, in Prod aus Store).
-  const readiness = useMemo(() => {
-    const checks = [
-      { key: 'policy_urls',  label: 'Policy-URLs gepflegt',        done: false, href: 'policies' },
-      { key: 'evidence',     label: 'Evidence-Profil konfiguriert', done: true,  href: 'evidence' },
-      { key: 'verification', label: 'Verifikations-Kette gesetzt',  done: true,  href: 'evidence' },
-      { key: 'webhook',      label: 'Webhook-Endpoint aktiv',       done: false, href: 'api' },
-      { key: 'processor',    label: 'Payment-Processor verbunden',  done: true,  href: null },
-      { key: 'business',     label: 'Business-Profil vollständig',  done: true,  href: null },
-    ];
-    const done = checks.filter((c) => c.done).length;
-    const pct = Math.round((done / checks.length) * 100);
-    return { checks, done, pct, total: checks.length };
-  }, []);
-
   return (
     <div className="space-y-6">
-      {/* Automation Readiness Score (Chargeflow-Inspired) */}
-      <div
-        className="rounded-2xl bg-white overflow-hidden"
-        style={{ border: '1px solid #E5E7EB' }}
-      >
-        <div className="flex items-start gap-6 p-6">
-          <div
-            className="flex-shrink-0 flex items-center justify-center"
-            style={{
-              width: 96, height: 96, borderRadius: 999,
-              background: `conic-gradient(#645CFF ${readiness.pct}%, #F3F4F6 ${readiness.pct}% 100%)`,
-              position: 'relative',
-            }}
-          >
-            <div
-              style={{
-                width: 78, height: 78, borderRadius: 999,
-                background: '#FFFFFF',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                flexDirection: 'column',
-              }}
-            >
-              <span style={{ fontSize: 22, fontWeight: 700, color: '#111827', letterSpacing: '-0.01em' }}>
-                {readiness.pct}%
-              </span>
-              <span style={{ fontSize: 10, color: '#9CA3AF', marginTop: -2 }}>Ready</span>
-            </div>
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1">
-              <Gauge className="w-4 h-4" style={{ color: '#645CFF' }} strokeWidth={1.8} />
-              <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#645CFF' }}>
-                Automation-Readiness
-              </span>
-            </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-1">
-              {readiness.done} von {readiness.total} Setup-Schritten erledigt
-            </h3>
-            <p className="text-sm text-gray-500 mb-3">
-              Je vollständiger dein Setup, desto stärker jedes Rebuttal. Offene Punkte kosten Win-Rate.
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {readiness.checks.map((c) => (
-                <div
-                  key={c.key}
-                  className="flex items-center gap-2 text-xs py-1"
-                  style={{ color: c.done ? '#374151' : '#6B7280' }}
-                >
-                  {c.done ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" style={{ color: '#645CFF' }} />
-                  ) : (
-                    <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" style={{ color: '#9CA3AF' }} />
-                  )}
-                  <span>{c.label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* KPI-Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {kpis.map((kpi, i) => (

@@ -1,8 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import {
   Search, RefreshCw, Filter, ChevronDown, Tag, MoreHorizontal, Download,
-  ArrowRight, Settings2, X, CreditCard,
+  ArrowRight, Settings2, X, CreditCard, ExternalLink,
 } from 'lucide-react';
+import { getProviderDisputeUrl, getProviderLabel, openProviderDispute } from './providerLinks';
 
 /* ============================================================
    Disputes-Tabelle im Supplier-Pakete-Muster
@@ -464,20 +465,44 @@ function Row({ d, hovered, selected, onHover, onClick }) {
         ))}
       </td>
 
-      {/* 11. Row-Action */}
-      <td style={{ ...tdStyle, width: 40 }}>
-        <button
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            background: 'none', border: 'none',
-            color: '#94A3B8', cursor: 'pointer',
-            padding: 4, borderRadius: 4,
-          }}
-        >
-          <MoreHorizontal size={14} />
-        </button>
+      {/* 11. Row-Action — "Arbeiten" öffnet Provider-Dashboard in neuem Tab */}
+      <td style={{ ...tdStyle, width: 120, textAlign: 'right' }}>
+        <WorkButton provider={d.provider} disputeId={d.id} />
       </td>
     </tr>
+  );
+}
+
+function WorkButton({ provider, disputeId, variant = 'ghost' }) {
+  const [hov, setHov] = useState(false);
+  const url = getProviderDisputeUrl(provider, disputeId);
+  if (!url) return null;
+
+  const primary = variant === 'primary';
+  return (
+    <button
+      onClick={(e) => { e.stopPropagation(); openProviderDispute(provider, disputeId); }}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      title={`Beim ${getProviderLabel(provider)} bearbeiten`}
+      style={{
+        display: 'inline-flex', alignItems: 'center', gap: 6,
+        padding: primary ? '8px 14px' : '5px 10px',
+        fontSize: primary ? 13 : 12,
+        fontWeight: 500,
+        border: primary ? 'none' : `1px solid ${hov ? '#CBD5E1' : '#E2E8F0'}`,
+        background: primary
+          ? (hov ? '#4F46E5' : PURPLE)
+          : (hov ? '#F8FAFC' : '#FFFFFF'),
+        color: primary ? '#FFFFFF' : (hov ? '#0F172A' : '#334155'),
+        borderRadius: primary ? 8 : 6,
+        cursor: 'pointer', fontFamily: 'inherit',
+        transition: 'all 120ms ease',
+      }}
+    >
+      Arbeiten
+      <ExternalLink size={primary ? 13 : 11} strokeWidth={2} />
+    </button>
   );
 }
 
@@ -567,13 +592,11 @@ function Drawer({ dispute, onClose, onPrev, onNext }) {
           </DrawerCard>
 
           <DrawerCard>
-            <div style={{ fontSize: 13, fontWeight: 600, color: '#0F172A', marginBottom: 10 }}>Schnellaktionen</div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <QuickBtn>Evidence hochladen</QuickBtn>
-              <QuickBtn>Rebuttal anzeigen</QuickBtn>
-              <QuickBtn>Manuell einreichen</QuickBtn>
-              <QuickBtn danger>Akzeptieren</QuickBtn>
+            <div style={{ fontSize: 13, fontWeight: 600, color: '#0F172A', marginBottom: 4 }}>Bearbeiten</div>
+            <div style={{ fontSize: 12, color: '#64748B', marginBottom: 12 }}>
+              Dieser Dispute wird bei {getProviderLabel(dispute.provider)} bearbeitet. Öffne das Provider-Dashboard, um Evidence einzureichen oder zu antworten.
             </div>
+            <WorkButton provider={dispute.provider} disputeId={dispute.id} variant="primary" />
           </DrawerCard>
         </div>
 
@@ -651,25 +674,6 @@ function DrawerCard({ children }) {
       background: '#FFFFFF', border: '1px solid #E2E8F0',
       borderRadius: 10, padding: 16,
     }}>{children}</div>
-  );
-}
-
-function QuickBtn({ children, danger }) {
-  const [hov, setHov] = useState(false);
-  return (
-    <button
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      style={{
-        padding: '7px 12px', fontSize: 12, fontWeight: 500,
-        border: `1px solid ${danger ? '#FECACA' : '#E2E8F0'}`,
-        background: hov ? (danger ? '#FEF2F2' : '#F8FAFC') : '#FFFFFF',
-        color: danger ? '#DC2626' : '#334155',
-        borderRadius: 6, cursor: 'pointer', fontFamily: 'inherit',
-      }}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -789,7 +793,7 @@ export default function DisputesTable() {
             <col style={{ width: 130 }} /> {/* Land */}
             <col style={{ width: 110 }} /> {/* Betrag */}
             <col style={{ width: 160 }} /> {/* Tags */}
-            <col style={{ width: 40  }} /> {/* Action */}
+            <col style={{ width: 130 }} /> {/* Arbeiten (Provider-Deep-Link) */}
           </colgroup>
           <thead>
             <tr>
@@ -805,7 +809,7 @@ export default function DisputesTable() {
               <th style={{ ...thStyle, position: 'sticky', top: 0, zIndex: 2 }}>Land</th>
               <th style={{ ...thStyle, position: 'sticky', top: 0, zIndex: 2, textAlign: 'right' }}>Betrag</th>
               <th style={{ ...thStyle, position: 'sticky', top: 0, zIndex: 2 }}>Tags</th>
-              <th style={{ ...thStyle, position: 'sticky', top: 0, zIndex: 2 }} />
+              <th style={{ ...thStyle, position: 'sticky', top: 0, zIndex: 2, textAlign: 'right' }} />
             </tr>
           </thead>
           <tbody>

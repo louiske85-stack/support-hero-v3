@@ -4,16 +4,11 @@ import { base44 } from '@/api/base44Client';
 import { T } from '@/components/returns-settings/SettingsPageShell';
 
 import DisputesHubSidebar from '@/components/disputes/DisputesHubSidebar';
-import SectionShell from '@/components/disputes/sections/SectionShell';
 
 import DisputesOverviewTab from '@/components/disputes/DisputesOverviewTab';
 import DisputesTable from '@/components/disputes/DisputesTable';
-import DisputesAnalyticsTab from '@/components/disputes/DisputesAnalyticsTab';
 
-import { PipelineSection, AlertsSection } from '@/components/disputes/sections/OperationsSections';
-import { PreventSection } from '@/components/disputes/sections/PreventSection';
-import { AutomationOptimizationSection } from '@/components/disputes/sections/AutomationOptimizationSection';
-import { ApiSection } from '@/components/disputes/sections/IntegrationSections';
+import { PipelineSection } from '@/components/disputes/sections/OperationsSections';
 
 /* ────────────────────────────────────────────────────────────
    Range-Picker + Segment-Toggle — für Overview-Header
@@ -98,37 +93,6 @@ function RangePicker({ value, onChange }) {
   );
 }
 
-function SegmentToggle({ value, onChange }) {
-  const options = [
-    { key: 'all',  label: 'Alle' },
-    { key: 'auto', label: 'Automatisiert' },
-  ];
-  return (
-    <div
-      className="inline-flex items-center p-0.5 rounded-lg"
-      style={{ background: T.softer }}
-    >
-      {options.map((o) => {
-        const active = value === o.key;
-        return (
-          <button
-            key={o.key}
-            onClick={() => onChange(o.key)}
-            className="px-3 py-1.5 text-xs font-medium rounded-md transition-all"
-            style={{
-              background: active ? T.surface : 'transparent',
-              color: active ? T.text : T.textMuted,
-              boxShadow: active ? '0 1px 2px rgba(15, 23, 42, 0.05)' : 'none',
-            }}
-          >
-            {o.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 function getGreeting() {
   const h = new Date().getHours();
   if (h < 11) return 'Guten Morgen';
@@ -140,7 +104,7 @@ function getGreeting() {
    Section-Wrappers für bestehende Tabs
    ──────────────────────────────────────────────────────────── */
 
-function OverviewSection({ firstName, range, setRange, segment, setSegment }) {
+function OverviewSection({ firstName, range, setRange, onNavigateToList }) {
   return (
     <div style={{ padding: 28, maxWidth: 1400 }}>
       <header style={{ marginBottom: 24, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
@@ -154,11 +118,10 @@ function OverviewSection({ firstName, range, setRange, segment, setSegment }) {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <RangePicker value={range} onChange={setRange} />
-          <SegmentToggle value={segment} onChange={setSegment} />
         </div>
       </header>
       <div className="sh-fade-in">
-        <DisputesOverviewTab onNavigateToList={() => {}} />
+        <DisputesOverviewTab onNavigateToList={onNavigateToList} />
       </div>
     </div>
   );
@@ -170,26 +133,12 @@ function ListSection() {
   return <DisputesTable />;
 }
 
-function AnalyticsSection() {
-  return (
-    <SectionShell
-      activeKey="analytics"
-      title="Analytics"
-      hint="Win-Rate-Trend, Disputes nach Grund, Processor, Land und Kartennetz."
-      maxWidth={1400}
-    >
-      <DisputesAnalyticsTab />
-    </SectionShell>
-  );
-}
-
 /* ────────────────────────────────────────────────────────────
    Haupt-Page
    ──────────────────────────────────────────────────────────── */
 export default function Disputes() {
   const [active, setActive] = useState('overview');
   const [range, setRange] = useState('6m');
-  const [segment, setSegment] = useState('all');
   const [user, setUser] = useState(null);
 
   useEffect(() => {
@@ -203,15 +152,10 @@ export default function Disputes() {
 
   const renderActive = () => {
     switch (active) {
-      case 'overview':   return <OverviewSection firstName={firstName} range={range} setRange={setRange} segment={segment} setSegment={setSegment} />;
-      case 'pipeline':   return <PipelineSection />;
-      case 'list':       return <ListSection />;
-      case 'alerts':     return <AlertsSection />;
-      case 'prevent':    return <PreventSection />;
-      case 'automation': return <AutomationOptimizationSection />;
-      case 'analytics':  return <AnalyticsSection />;
-      case 'api':        return <ApiSection />;
-      default:           return null;
+      case 'overview': return <OverviewSection firstName={firstName} range={range} setRange={setRange} onNavigateToList={() => setActive('list')} />;
+      case 'pipeline': return <PipelineSection />;
+      case 'list':     return <ListSection />;
+      default:         return null;
     }
   };
 

@@ -1,44 +1,21 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  LayoutGrid, Columns, FileText, Shield, Radar,
-  Sparkles,
-  BarChart3,
-  Code2,
+  LayoutGrid, Columns, FileText,
   Building2, Blocks, Bell, ArrowUpRight,
 } from 'lucide-react';
 import { T } from '@/components/returns-settings/SettingsPageShell';
 
 /* ────────────────────────────────────────────────────────────
-   14 → 7 echte Sections + 3 Verweise
+   Reine Monitoring-/Bearbeitungs-Sicht: Übersicht · Pipeline · Liste.
+   Keine proaktiven Sektionen (Prevent, Automation, Alerts, Analytics, API).
    ──────────────────────────────────────────────────────────── */
 
 export const NAV_ITEMS = [
-  // TAGESGESCHÄFT — was aktuell zu tun ist
-  { key: 'overview',   label: 'Übersicht',       Icon: LayoutGrid, group: 'ops' },
-  { key: 'pipeline',   label: 'Pipeline',        Icon: Columns,    group: 'ops' },
-  { key: 'list',       label: 'Alle Disputes',   Icon: FileText,   group: 'ops' },
-  { key: 'alerts',     label: 'Pre-Chargeback',  Icon: Shield,     group: 'ops' },
-  { key: 'prevent',    label: 'Prevent',         Icon: Radar,      group: 'ops',   badge: 'Beta' },
-
-  // SETUP — einmal richtig einrichten, dann zahlt's sich bei jedem Case aus
-  { key: 'automation', label: 'Automation-Optimierung', Icon: Sparkles, group: 'setup' },
-
-  // ANALYSE
-  { key: 'analytics',  label: 'Analytics',       Icon: BarChart3, group: 'insights' },
-
-  // ENTWICKLER
-  { key: 'api',        label: 'Webhooks & API',  Icon: Code2,     group: 'dev' },
+  { key: 'overview', label: 'Übersicht',     Icon: LayoutGrid },
+  { key: 'pipeline', label: 'Pipeline',      Icon: Columns    },
+  { key: 'list',     label: 'Alle Disputes', Icon: FileText   },
 ];
-
-export const GROUP_LABELS = {
-  ops:      'Tagesgeschäft',
-  setup:    'Setup',
-  insights: 'Analyse',
-  dev:      'Entwickler',
-};
-
-const GROUP_ORDER = ['ops', 'setup', 'insights', 'dev'];
 
 /* Verweise auf zentrale App-Pages */
 const CROSS_REFS = [
@@ -135,31 +112,14 @@ export default function DisputesHubSidebar({ active, onChange }) {
       </div>
 
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '12px 10px' }}>
-        {GROUP_ORDER.map((gk, gIdx) => {
-          const items = NAV_ITEMS.filter(n => n.group === gk);
-          if (items.length === 0) return null;
-          return (
-            <div key={gk} style={{ marginTop: gIdx === 0 ? 0 : 14 }}>
-              <div
-                style={{
-                  fontSize: 10, fontWeight: 600, color: T.textFaint,
-                  textTransform: 'uppercase', letterSpacing: '.06em',
-                  padding: '4px 12px 8px',
-                }}
-              >
-                {GROUP_LABELS[gk]}
-              </div>
-              {items.map(item => (
-                <NavItem
-                  key={item.key}
-                  item={item}
-                  active={active === item.key}
-                  onClick={() => onChange(item.key)}
-                />
-              ))}
-            </div>
-          );
-        })}
+        {NAV_ITEMS.map(item => (
+          <NavItem
+            key={item.key}
+            item={item}
+            active={active === item.key}
+            onClick={() => onChange(item.key)}
+          />
+        ))}
       </div>
 
       {/* ── Footer: Verweise zu zentralen App-Pages ─────────── */}

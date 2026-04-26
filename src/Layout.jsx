@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 import ReturnsHubSidebar from '@/components/returns/ReturnsHubSidebar';
+import CommentsHubSidebar from '@/components/comments/CommentsHubSidebar';
 import { cn } from '@/lib/utils';
 import { Toaster } from 'sonner';
 import { LanguageProvider } from '@/components/i18n/LanguageProvider';
@@ -44,6 +45,7 @@ const pageTitles = {
   ReturnsAnalytics: 'Retouren',
   ReturnsSettings: 'Retouren',
   ReturnsSheet: 'Retouren',
+  Comments: 'Kommentare',
 };
 
 // Pages that should render without layout (full-screen auth pages)
@@ -85,18 +87,23 @@ export default function Layout({ children, currentPageName }) {
           {(typeof currentPageName === 'string' && currentPageName.startsWith('Returns')) && (
             <ReturnsHubSidebar />
           )}
+          {(typeof currentPageName === 'string' && currentPageName.startsWith('Comments')) && (
+            <CommentsHubSidebar />
+          )}
           <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', flex: 1, minWidth: 0 }}>
             <main
               className={cn(
                 ((currentPageName === 'Inbox' || currentPageName === 'AIAgentPage' || currentPageName === 'Integrations' || currentPageName === 'Posteingang' || currentPageName === 'Supplier' || currentPageName === 'LiveChat' || currentPageName === 'Disputes')
-                  || (typeof currentPageName === 'string' && currentPageName.startsWith('Returns')))
+                  || (typeof currentPageName === 'string' && currentPageName.startsWith('Returns'))
+                  || (typeof currentPageName === 'string' && currentPageName.startsWith('Comments')))
                   ? 'p-0'
                   : 'p-6 md:p-8',
                 'flex-1 min-h-0'
               )}
               style={
                 (currentPageName === 'Integrations' || currentPageName === 'Posteingang' || currentPageName === 'LiveChat' || currentPageName === 'Disputes'
-                  || (typeof currentPageName === 'string' && currentPageName.startsWith('Returns')))
+                  || (typeof currentPageName === 'string' && currentPageName.startsWith('Returns'))
+                  || (typeof currentPageName === 'string' && currentPageName.startsWith('Comments')))
                   ? { background: '#FFFFFF' }
                   : undefined
               }
