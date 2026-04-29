@@ -1,74 +1,188 @@
 import React, { useState, useMemo } from 'react';
 import {
-  X, Send, Paperclip, Check, MessageCircle, Mail, Phone,
-  ChevronDown, Plus, ArrowRight,
+  X, Send, Check, Phone,
+  ChevronDown, Plus, ArrowRight, Package, Truck,
 } from 'lucide-react';
+import { useSupplierContacts } from '../supplier/supplierContactsStore';
 
-/* Demo Supplier-Kontakte — später aus DB */
-const SUPPLIER_CONTACTS = [
-  { id: 's-1', name: 'EU-Warehouse · Mike', channels: ['whatsapp', 'mail'], defaultChannel: 'whatsapp', phone: '+49 151 23 45 67', email: 'mike@eu-warehouse.com', language: 'de' },
-  { id: 's-2', name: 'Shanghai-A · Wei',    channels: ['whatsapp', 'mail'], defaultChannel: 'whatsapp', phone: '+86 138 1234 5678', email: 'wei@shanghai-a.cn', language: 'en' },
-  { id: 's-3', name: 'DACH-DHL · Anna',     channels: ['mail'],              defaultChannel: 'mail',      phone: null, email: 'anna@dach-dhl.de', language: 'de' },
-  { id: 's-4', name: 'Warsaw-Direct · Mateusz', channels: ['whatsapp'],     defaultChannel: 'whatsapp', phone: '+48 601 23 45 67', email: null, language: 'en' },
+/* Demo-Produkt-Katalog — später aus Order-Items oder Shop-Sync */
+const PRODUCT_CATALOG = [
+  { id: 'p-1', sku: 'KLR-001', name: 'klair Filter Duschkopf',      value: '49.99' },
+  { id: 'p-2', sku: 'KLR-002', name: 'klair Filter-Cartridge',      value: '19.99' },
+  { id: 'p-3', sku: 'NRD-101', name: 'NordFlex Yoga-Matte Premium', value: '79.99' },
+  { id: 'p-4', sku: 'NRD-102', name: 'NordFlex Pulse-Roller',       value: '34.99' },
+  { id: 'p-5', sku: 'AIR-201', name: 'Airwell Luftbefeuchter Pro',  value: '129.00' },
+  { id: 'p-6', sku: 'AIR-202', name: 'Airwell Filter-Set 3er',      value: '24.99' },
 ];
 
-function buildDefaultSubject(conv) {
-  if (!conv) return '';
-  const orderRef = conv.orderNumber || conv.ticketNr ? `#${conv.ticketNr || conv.orderNumber}` : '';
-  return `Weiterleitung${orderRef ? ' ' + orderRef : ''}: ${conv.subject || conv.customerName || 'Anfrage'}`;
+/* Sprach-Templates für die vorformulierte Warehouse-Nachricht.
+   Halten die Situation so kurz, dass der Empfänger sie auf einen Blick
+   versteht — Kunde, Order, Produkt, Foto-Status, klare Reaktionsbitte. */
+const LANGUAGES = [
+  { code: 'de', label: 'DE' },
+  { code: 'en', label: 'EN' },
+  { code: 'zh', label: 'ZH' },
+];
+
+const MESSAGE_TEMPLATES = {
+  de: {
+    photo: (n) => n === 0 ? 'Kein Foto vorhanden.' : n === 1 ? 'Foto im Anhang.' : `${n} Fotos im Anhang.`,
+    body: (d) => `Hi Team,
+
+Defekt-Meldung von ${d.customer}.
+Order: #${d.order} · ${d.product}
+${d.photoLine}
+
+Bitte um Reaktion innerhalb 24 h.
+
+Danke!`,
+  },
+  en: {
+    photo: (n) => n === 0 ? 'No photo attached.' : n === 1 ? 'Photo attached.' : `${n} photos attached.`,
+    body: (d) => `Hi team,
+
+Defect report from ${d.customer}.
+Order: #${d.order} · ${d.product}
+${d.photoLine}
+
+Please reply within 24 h.
+
+Thanks!`,
+  },
+  zh: {
+    photo: (n) => n === 0 ? '未附图片。' : n === 1 ? '已附图片。' : `已附 ${n} 张图片。`,
+    body: (d) => `团队您好，
+
+来自 ${d.customer} 的产品缺陷报告。
+订单 #${d.order} · ${d.product}
+${d.photoLine}
+
+请于 24 小时内回复。
+
+谢谢！`,
+  },
+};
+
+function computeBody(lang, conv, product, photoCount) {
+  const tpl = MESSAGE_TEMPLATES[lang] || MESSAGE_TEMPLATES.de;
+  return tpl.body({
+    customer: conv?.customerName || '—',
+    order:    conv?.ticketNr || conv?.orderNumber || '—',
+    product:  product?.name || '—',
+    photoLine: tpl.photo(photoCount),
+  });
 }
 
-function buildDefaultBody(conv) {
-  if (!conv) return '';
-  const customer = conv.customerName || 'Ein Kunde';
-  const subject = conv.subject || '';
-  const preview = conv.preview || '';
-  const orderLine = conv.ticketNr ? `Order: #${conv.ticketNr}\n` : '';
-  return `Hallo,
-
-wir haben eine Kundenanfrage erhalten und möchten das kurz mit euch klären.
-
-${orderLine}Kunde: ${customer}
-Thema: ${subject}
-
-Nachricht vom Kunden:
-"${preview}"
-
-Könnt ihr kurz bestätigen, wie wir damit weiter verfahren? Anhänge (falls vorhanden) findet ihr unten.
-
-Danke!`;
-}
+const CHANNEL_LABEL = { whatsapp: 'WhatsApp', mail: 'E-Mail', sms: 'SMS' };
+const CHANNEL_LOGO  = { whatsapp: '/logos/channels/whatsapp.webp', mail: '/logos/channels/gmail.webp' };
 
 export default function ForwardToSupplierModal({ conversation, onClose, onSent }) {
-  const [supplierId, setSupplierId] = useState(SUPPLIER_CONTACTS[0].id);
-  const supplier = SUPPLIER_CONTACTS.find(s => s.id === supplierId);
-  const [channel, setChannel] = useState(supplier.defaultChannel);
-  const [subject, setSubject] = useState(buildDefaultSubject(conversation));
-  const [body, setBody] = useState(buildDefaultBody(conversation));
-  const [returnToThread, setReturnToThread] = useState(true);
-  const [attachPhotos, setAttachPhotos] = useState(true);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  // Lieferanten kommen aus dem Settings-Store — was dort gepflegt wird,
+  // erscheint hier (nur aktive). Vorauswahl: Lieferant, dessen productIds
+  // das Ticket-Produkt enthält. Wenn keiner passt, fällt auf den ersten zurück.
+  const allSuppliers = useSupplierContacts();
+  const activeSuppliers = useMemo(
+    () => allSuppliers.filter(s => s.active !== false),
+    [allSuppliers]
+  );
 
+  // Produkt — aus Conversation-Kontext oder erstes Demo-Produkt
+  const initialProductId =
+    PRODUCT_CATALOG.find(p => p.name === conversation?.product)?.id
+    ?? PRODUCT_CATALOG[0].id;
+  const [productId, setProductId] = useState(initialProductId);
+  const product = PRODUCT_CATALOG.find(p => p.id === productId);
+
+  // Multi-Recipient: Liste statt Einzelauswahl
+  const [recipientIds, setRecipientIds] = useState(() => {
+    const matching = activeSuppliers.find(s => s.productIds?.includes(initialProductId));
+    if (matching) return [matching.id];
+    return activeSuppliers.length > 0 ? [activeSuppliers[0].id] : [];
+  });
+  const recipients = useMemo(
+    () => activeSuppliers.filter(s => recipientIds.includes(s.id)),
+    [activeSuppliers, recipientIds]
+  );
+
+  // Sprache — Default aus dem ersten Empfänger, sonst DE
+  const [language, setLanguage] = useState(() => {
+    const first = activeSuppliers.find(s => s.id === recipientIds[0]);
+    return first?.language && MESSAGE_TEMPLATES[first.language] ? first.language : 'de';
+  });
+
+  // Anhänge
   const mockAttachments = useMemo(() => (
     conversation?.attachments?.length
       ? conversation.attachments
       : [
-          { name: 'IMG_4872.jpg',  size: '1.4 MB', url: 'https://images.unsplash.com/photo-1542060748-10c28b62716f?w=200&h=150&fit=crop' },
-          { name: 'IMG_4873.jpg',  size: '1.8 MB', url: 'https://images.unsplash.com/photo-1586804019459-4b6749e43bb7?w=200&h=150&fit=crop' },
+          { name: 'IMG_4872.jpg', size: '1.4 MB', url: 'https://images.unsplash.com/photo-1542060748-10c28b62716f?w=160&h=120&fit=crop' },
+          { name: 'IMG_4873.jpg', size: '1.8 MB', url: 'https://images.unsplash.com/photo-1586804019459-4b6749e43bb7?w=160&h=120&fit=crop' },
         ]
   ), [conversation]);
+  const [attachPhotos, setAttachPhotos] = useState(true);
+  const photoCount = attachPhotos ? mockAttachments.length : 0;
+
+  // Body — vorformuliert, aber editierbar. Heuristik: nur auto-aktualisieren
+  // solange der User noch nicht selber editiert hat (current body == voriger Default).
+  const [body, setBody] = useState(() => computeBody(language, conversation, product, photoCount));
+
+  const [addOpen, setAddOpen] = useState(false);
+  const [productPickerOpen, setProductPickerOpen] = useState(false);
 
   if (!conversation) return null;
 
+  const refreshBodyIfUntouched = (next) => {
+    const prevDefault = computeBody(language, conversation, product, photoCount);
+    if (body === prevDefault) {
+      setBody(computeBody(
+        next.language ?? language,
+        conversation,
+        next.product  ?? product,
+        next.photoCount ?? photoCount,
+      ));
+    }
+  };
+
+  const handleLanguageChange = (l) => {
+    refreshBodyIfUntouched({ language: l });
+    setLanguage(l);
+  };
+  const handleProductChange = (id) => {
+    const nextProduct = PRODUCT_CATALOG.find(p => p.id === id);
+    refreshBodyIfUntouched({ product: nextProduct });
+    setProductId(id);
+    setProductPickerOpen(false);
+  };
+  const handleAttachToggle = (v) => {
+    refreshBodyIfUntouched({ photoCount: v ? mockAttachments.length : 0 });
+    setAttachPhotos(v);
+  };
+
+  const addRecipient = (id) => { setRecipientIds(prev => prev.includes(id) ? prev : [...prev, id]); setAddOpen(false); };
+  const removeRecipient = (id) => { setRecipientIds(prev => prev.filter(x => x !== id)); };
+
+  // Channel-Summary für den Footer: zählt pro Kanal
+  const channelCounts = recipients.reduce((acc, r) => {
+    acc[r.defaultChannel] = (acc[r.defaultChannel] || 0) + 1;
+    return acc;
+  }, {});
+  const channelSummary = Object.entries(channelCounts)
+    .map(([ch, n]) => n > 1 ? `${CHANNEL_LABEL[ch]} ${n}×` : CHANNEL_LABEL[ch])
+    .join(' · ');
+
+  const remainingSuppliers = activeSuppliers.filter(s => !recipientIds.includes(s.id));
+  const canSend = recipients.length > 0 && body.trim().length > 0;
+
   const handleSend = () => {
     onSent?.({
-      supplier, channel, subject, body, returnToThread,
+      recipients: recipients.map(r => ({ ...r, channelDest: r.defaultChannel === 'mail' ? r.email : r.phone })),
+      product,
+      language,
+      body,
       attachments: attachPhotos ? mockAttachments : [],
     });
     onClose?.();
   };
-
-  const isMail = channel === 'mail';
 
   return (
     <>
@@ -77,7 +191,7 @@ export default function ForwardToSupplierModal({ conversation, onClose, onSent }
       <div role="dialog" aria-modal="true" className="sh-modal-rise"
         style={{
           position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-          width: 'min(94vw, 640px)', maxHeight: '90vh', overflow: 'hidden',
+          width: 'min(94vw, 480px)', maxHeight: '92vh', overflow: 'hidden',
           background: '#FFFFFF', borderRadius: 12,
           boxShadow: '0 20px 60px rgba(15,23,42,0.22)',
           zIndex: 91, display: 'flex', flexDirection: 'column',
@@ -85,243 +199,246 @@ export default function ForwardToSupplierModal({ conversation, onClose, onSent }
         }}>
         {/* Header */}
         <div style={{
-          height: 52, flexShrink: 0, padding: '0 18px',
+          height: 48, flexShrink: 0, padding: '0 14px',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           borderBottom: '1px solid rgba(226,232,240,0.7)',
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
             <span style={{
-              width: 28, height: 28, borderRadius: 8,
-              background: '#F3F2FF', color: '#645CFF',
+              width: 26, height: 26, borderRadius: 7,
+              background: '#ECFEFF', color: '#0891B2',
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
             }}>
-              <ArrowRight size={14} strokeWidth={1.8} />
+              <Truck size={13} strokeWidth={1.9} />
             </span>
-            <div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: '#0F172A' }}>An Lieferant weiterleiten</div>
-              <div style={{ fontSize: 11.5, color: '#94A3B8' }}>
-                {conversation.customerName} · {conversation.subject || 'Anfrage'}
-              </div>
+            <div style={{ fontSize: 13.5, fontWeight: 600, color: '#0F172A' }}>
+              An Lieferant weiterleiten
             </div>
           </div>
-          <button onClick={onClose} style={{
-            width: 28, height: 28, border: 'none', background: 'transparent',
+          <button onClick={onClose} aria-label="Schließen" style={{
+            width: 26, height: 26, border: 'none', background: 'transparent',
             borderRadius: 6, cursor: 'pointer', color: '#64748B',
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
           }}>
-            <X size={15} strokeWidth={1.8} />
+            <X size={14} strokeWidth={1.8} />
           </button>
         </div>
 
         {/* Body */}
-        <div style={{ padding: '18px 20px 14px', overflowY: 'auto', flex: 1 }}>
-          {/* Row 1: Supplier-Picker + Channel */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 170px', gap: 10, marginBottom: 12 }}>
+        <div style={{ padding: '14px 16px 12px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
+
+          {/* Recipients — Multi-Select-Chips */}
+          <div>
+            <Label>An ({recipients.length})</Label>
+            <div style={{
+              display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6,
+              padding: 6, minHeight: 38,
+              border: '1px solid #E2E8F0', borderRadius: 8, background: '#FFFFFF',
+            }}>
+              {recipients.map(r => (
+                <RecipientChip key={r.id} supplier={r} onRemove={() => removeRecipient(r.id)} />
+              ))}
+              {remainingSuppliers.length > 0 && (
+                <div style={{ position: 'relative' }}>
+                  <button type="button" onClick={() => setAddOpen(o => !o)}
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 4,
+                      height: 24, padding: '0 8px', borderRadius: 999,
+                      border: '1px dashed #CBD5E1', background: 'transparent',
+                      color: '#64748B', fontSize: 11.5, fontWeight: 500,
+                      cursor: 'pointer', fontFamily: 'inherit',
+                    }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = '#F8FAFC'; e.currentTarget.style.borderColor = '#94A3B8'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = '#CBD5E1'; }}>
+                    <Plus size={11} strokeWidth={2.2} /> Hinzufügen
+                  </button>
+                  {addOpen && (
+                    <>
+                      <div onClick={() => setAddOpen(false)}
+                        style={{ position: 'fixed', inset: 0, zIndex: 5 }} />
+                      <div style={{
+                        position: 'absolute', top: 'calc(100% + 4px)', left: 0, zIndex: 6,
+                        minWidth: 240,
+                        background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8,
+                        boxShadow: '0 10px 24px rgba(15,23,42,0.12)',
+                        padding: 4, maxHeight: 220, overflowY: 'auto',
+                      }}>
+                        {remainingSuppliers.map(s => (
+                          <button key={s.id} type="button" onClick={() => addRecipient(s.id)}
+                            style={{
+                              width: '100%', padding: '7px 10px', borderRadius: 6,
+                              border: 'none', background: 'transparent',
+                              cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
+                              display: 'flex', alignItems: 'center', gap: 9,
+                            }}
+                            onMouseEnter={(e) => { e.currentTarget.style.background = '#F8FAFC'; }}
+                            onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
+                            <Avatar name={s.name} />
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ fontSize: 12, fontWeight: 500, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</div>
+                              <div style={{ fontSize: 10.5, color: '#94A3B8', marginTop: 1 }}>
+                                {CHANNEL_LABEL[s.defaultChannel]} · {s.defaultChannel === 'mail' ? s.email : s.phone}
+                              </div>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Sprache + Produkt nebeneinander */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div>
-              <Label>An</Label>
+              <Label>Sprache</Label>
+              <SegmentedControl
+                value={language} onChange={handleLanguageChange}
+                options={LANGUAGES.map(l => ({ value: l.code, label: l.label }))}
+              />
+            </div>
+            <div>
+              <Label>Produkt</Label>
               <div style={{ position: 'relative' }}>
-                <button type="button" onClick={() => setPickerOpen(p => !p)}
+                <button type="button" onClick={() => setProductPickerOpen(p => !p)}
                   style={{
-                    width: '100%', height: 36, padding: '0 12px', borderRadius: 8,
+                    width: '100%', height: 30, padding: '0 8px 0 8px', borderRadius: 6,
                     border: '1px solid #E2E8F0', background: '#FFFFFF',
-                    display: 'flex', alignItems: 'center', gap: 8,
-                    cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, color: '#0F172A',
+                    display: 'flex', alignItems: 'center', gap: 6,
+                    cursor: 'pointer', fontFamily: 'inherit', fontSize: 12, color: '#0F172A',
                     textAlign: 'left',
                   }}>
-                  <Avatar name={supplier.name} />
+                  <Package size={11} color="#64748B" strokeWidth={1.9} />
                   <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {supplier.name}
+                    {product.name}
                   </span>
-                  <ChevronDown size={13} color="#94A3B8" strokeWidth={1.8} />
+                  <ChevronDown size={11} color="#94A3B8" strokeWidth={1.8} />
                 </button>
-                {pickerOpen && (
+                {productPickerOpen && (
                   <>
-                    <div onClick={() => setPickerOpen(false)}
+                    <div onClick={() => setProductPickerOpen(false)}
                       style={{ position: 'fixed', inset: 0, zIndex: 5 }} />
                     <div style={{
                       position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, zIndex: 6,
                       background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8,
                       boxShadow: '0 10px 24px rgba(15,23,42,0.12)',
-                      padding: 4, maxHeight: 260, overflowY: 'auto',
+                      padding: 4, maxHeight: 220, overflowY: 'auto',
                     }}>
-                      {SUPPLIER_CONTACTS.map(s => (
-                        <button key={s.id} type="button"
-                          onClick={() => { setSupplierId(s.id); setChannel(s.defaultChannel); setPickerOpen(false); }}
+                      {PRODUCT_CATALOG.map(p => (
+                        <button key={p.id} type="button" onClick={() => handleProductChange(p.id)}
                           style={{
-                            width: '100%', padding: '8px 10px', borderRadius: 6,
-                            border: 'none', background: s.id === supplierId ? '#F1F5F9' : 'transparent',
+                            width: '100%', padding: '6px 8px', borderRadius: 5,
+                            border: 'none', background: p.id === productId ? '#F1F5F9' : 'transparent',
                             cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
-                            display: 'flex', alignItems: 'center', gap: 10,
+                            display: 'flex', alignItems: 'center', gap: 8,
                           }}
-                          onMouseEnter={e => { if (s.id !== supplierId) e.currentTarget.style.background = '#F8FAFC'; }}
-                          onMouseLeave={e => { if (s.id !== supplierId) e.currentTarget.style.background = 'transparent'; }}>
-                          <Avatar name={s.name} />
+                          onMouseEnter={(e) => { if (p.id !== productId) e.currentTarget.style.background = '#F8FAFC'; }}
+                          onMouseLeave={(e) => { if (p.id !== productId) e.currentTarget.style.background = 'transparent'; }}>
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: 12.5, fontWeight: 500, color: '#0F172A' }}>{s.name}</div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 3 }}>
-                              {s.channels.map(ch => (
-                                <span key={ch} title={ch}>
-                                  <ChannelBrandIcon channel={ch} size={12} />
-                                </span>
-                              ))}
+                            <div style={{ fontSize: 11.5, fontWeight: 500, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {p.name}
+                            </div>
+                            <div style={{ fontSize: 10, color: '#94A3B8', marginTop: 1, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>
+                              {p.sku}
                             </div>
                           </div>
-                          {s.id === supplierId && <Check size={13} color="#645CFF" strokeWidth={2} />}
+                          {p.id === productId && <Check size={11} color="#645CFF" strokeWidth={2.4} />}
                         </button>
                       ))}
-                      <div style={{ borderTop: '1px solid rgba(226,232,240,0.6)', marginTop: 4, paddingTop: 4 }}>
-                        <button type="button"
-                          style={{
-                            width: '100%', padding: '8px 10px', borderRadius: 6,
-                            border: 'none', background: 'transparent', cursor: 'pointer',
-                            fontFamily: 'inherit', textAlign: 'left',
-                            display: 'flex', alignItems: 'center', gap: 8,
-                            fontSize: 12.5, color: '#645CFF', fontWeight: 500,
-                          }}>
-                          <Plus size={12} strokeWidth={2} /> Neuen Kontakt anlegen
-                        </button>
-                      </div>
                     </div>
                   </>
                 )}
               </div>
             </div>
-            <div>
-              <Label>Kanal</Label>
-              <div style={{ display: 'flex', gap: 4, height: 36 }}>
-                {supplier.channels.includes('whatsapp') && (
-                  <ChannelBtn channel="whatsapp" active={channel === 'whatsapp'} onClick={() => setChannel('whatsapp')} label="WhatsApp" />
-                )}
-                {supplier.channels.includes('mail') && (
-                  <ChannelBtn channel="mail" active={channel === 'mail'} onClick={() => setChannel('mail')} label="Gmail" />
-                )}
-                {supplier.channels.includes('sms') && (
-                  <ChannelBtn channel="sms" active={channel === 'sms'} onClick={() => setChannel('sms')} label="SMS" />
-                )}
-              </div>
-            </div>
           </div>
 
-          {/* Subject (nur bei Mail) */}
-          {isMail && (
-            <div style={{ marginBottom: 12 }}>
-              <Label>Betreff</Label>
-              <input value={subject} onChange={e => setSubject(e.target.value)}
-                style={{
-                  width: '100%', height: 36, fontSize: 13,
-                  border: '1px solid #E2E8F0', borderRadius: 8,
-                  padding: '0 12px', color: '#0F172A',
-                  outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box',
-                }} />
-            </div>
-          )}
-
-          {/* Body */}
-          <div style={{ marginBottom: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+          {/* Pre-formulierte Nachricht */}
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
               <Label inline>Nachricht</Label>
-              <button type="button" onClick={() => setBody(buildDefaultBody(conversation))}
+              <button type="button" onClick={() => setBody(computeBody(language, conversation, product, photoCount))}
                 style={{
                   border: 'none', background: 'transparent', padding: 0,
-                  fontSize: 11.5, color: '#645CFF', cursor: 'pointer', fontFamily: 'inherit',
+                  fontSize: 11, color: '#645CFF', cursor: 'pointer', fontFamily: 'inherit',
                 }}>
-                Aus Conversation zusammenfassen
+                Zurücksetzen
               </button>
             </div>
-            <textarea value={body} onChange={e => setBody(e.target.value)}
+            <textarea value={body} onChange={(e) => setBody(e.target.value)}
               style={{
-                width: '100%', minHeight: 180, fontSize: 13,
+                width: '100%', minHeight: 132, fontSize: 12.5,
                 border: '1px solid #E2E8F0', borderRadius: 8,
-                padding: '10px 12px', color: '#0F172A', lineHeight: 1.55,
+                padding: '9px 11px', color: '#0F172A', lineHeight: 1.5,
                 outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box',
                 resize: 'vertical',
               }} />
           </div>
 
-          {/* Attachments */}
-          <div style={{ marginBottom: 14 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-              <Label inline>Anhänge ({mockAttachments.length})</Label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#475569', cursor: 'pointer' }}>
-                <input type="checkbox" checked={attachPhotos} onChange={e => setAttachPhotos(e.target.checked)} />
-                Mitsenden
-              </label>
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {mockAttachments.map((a, i) => (
-                <div key={i} style={{
-                  display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px',
-                  border: '1px solid #E2E8F0', borderRadius: 8, background: attachPhotos ? '#FFFFFF' : '#F8FAFC',
-                  opacity: attachPhotos ? 1 : 0.5,
-                }}>
-                  <span style={{
-                    width: 28, height: 28, borderRadius: 5, flexShrink: 0,
-                    background: `url(${a.url}) center/cover #F1F5F9`,
-                  }} />
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 11.5, fontWeight: 500, color: '#334155', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {a.name}
-                    </div>
-                    <div style={{ fontSize: 10.5, color: '#94A3B8' }}>{a.size}</div>
-                  </div>
-                </div>
+          {/* Foto-Anhänge — kompakte Thumbnail-Reihe */}
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 8,
+            padding: '8px 10px',
+            border: '1px solid #E2E8F0', borderRadius: 8,
+            background: attachPhotos ? '#FFFFFF' : '#F8FAFC',
+          }}>
+            <div style={{ display: 'flex', gap: 4, opacity: attachPhotos ? 1 : 0.45 }}>
+              {mockAttachments.slice(0, 3).map((a, i) => (
+                <span key={i} style={{
+                  width: 28, height: 28, borderRadius: 5, flexShrink: 0,
+                  background: `url(${a.url}) center/cover #F1F5F9`,
+                  border: '1px solid rgba(15,23,42,0.06)',
+                }} />
               ))}
             </div>
-          </div>
-
-          {/* Return toggle */}
-          <label style={{
-            display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px',
-            background: '#F8F7FF', border: '1px solid rgba(100,92,255,0.18)', borderRadius: 8,
-            cursor: 'pointer',
-          }}>
-            <input type="checkbox" checked={returnToThread}
-              onChange={e => setReturnToThread(e.target.checked)}
-              style={{ marginTop: 3 }} />
-            <div>
-              <div style={{ fontSize: 12.5, fontWeight: 500, color: '#0F172A', marginBottom: 2 }}>
-                Antwort in diesem Thread zurückleiten
-              </div>
-              <div style={{ fontSize: 11.5, color: '#64748B', lineHeight: 1.5 }}>
-                Wenn {supplier.name.split('·')[0].trim()} antwortet, landet die Antwort hier als neue Nachricht. Der Kunde sieht davon nichts.
-              </div>
+            <div style={{ flex: 1, minWidth: 0, fontSize: 11.5, color: '#475569' }}>
+              {mockAttachments.length} {mockAttachments.length === 1 ? 'Foto' : 'Fotos'} aus dem Ticket
             </div>
-          </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: '#475569', cursor: 'pointer' }}>
+              <input type="checkbox" checked={attachPhotos} onChange={(e) => handleAttachToggle(e.target.checked)} />
+              Mitsenden
+            </label>
+          </div>
         </div>
 
         {/* Footer */}
         <div style={{
-          padding: '12px 18px', flexShrink: 0,
+          padding: '10px 16px', flexShrink: 0,
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           borderTop: '1px solid rgba(226,232,240,0.7)', background: '#FAFBFC',
+          gap: 10,
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, color: '#94A3B8' }}>
-            <ChannelBrandIcon channel={channel} size={14} />
-            <span>
-              {channel === 'whatsapp' && <>via WhatsApp an {supplier.phone}</>}
-              {channel === 'mail'     && <>via Gmail an {supplier.email}</>}
-              {channel === 'sms'      && <>via SMS an {supplier.phone}</>}
-            </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#94A3B8', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {recipients.length === 0
+              ? <span>Empfänger wählen</span>
+              : <>
+                  <ArrowRight size={11} strokeWidth={2} />
+                  <span>{channelSummary} · {recipients.length} {recipients.length === 1 ? 'Empfänger' : 'Empfänger'}</span>
+                </>
+            }
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
             <button type="button" onClick={onClose}
               style={{
-                height: 34, padding: '0 14px', borderRadius: 6,
+                height: 30, padding: '0 12px', borderRadius: 6,
                 border: '1px solid #E2E8F0', background: '#FFFFFF',
-                color: '#475569', fontSize: 12.5, fontWeight: 500, cursor: 'pointer',
+                color: '#475569', fontSize: 12, fontWeight: 500, cursor: 'pointer',
                 fontFamily: 'inherit',
               }}>
               Abbrechen
             </button>
-            <button type="button" onClick={handleSend}
+            <button type="button" onClick={handleSend} disabled={!canSend}
               style={{
-                display: 'inline-flex', alignItems: 'center', gap: 6,
-                height: 34, padding: '0 16px', borderRadius: 6,
-                border: 'none', background: '#645CFF',
-                color: '#FFFFFF', fontSize: 12.5, fontWeight: 500, cursor: 'pointer',
+                display: 'inline-flex', alignItems: 'center', gap: 5,
+                height: 30, padding: '0 14px', borderRadius: 6,
+                border: 'none',
+                background: canSend ? '#645CFF' : '#CBD5E1',
+                color: '#FFFFFF', fontSize: 12, fontWeight: 500,
+                cursor: canSend ? 'pointer' : 'not-allowed',
                 fontFamily: 'inherit',
               }}>
-              <Send size={13} strokeWidth={1.8} /> Jetzt senden
+              <Send size={12} strokeWidth={1.9} /> Senden
             </button>
           </div>
         </div>
@@ -330,9 +447,15 @@ export default function ForwardToSupplierModal({ conversation, onClose, onSent }
   );
 }
 
+/* ───── Helpers ─────────────────────────────────────────────────────────── */
+
 function Label({ children, inline }) {
   return (
-    <div style={{ fontSize: 10.5, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: inline ? 0 : 6 }}>
+    <div style={{
+      fontSize: 10, fontWeight: 600, color: '#64748B',
+      textTransform: 'uppercase', letterSpacing: '.05em',
+      marginBottom: inline ? 0 : 5,
+    }}>
       {children}
     </div>
   );
@@ -341,50 +464,82 @@ function Label({ children, inline }) {
 function Avatar({ name }) {
   return (
     <span style={{
-      width: 24, height: 24, borderRadius: '50%', flexShrink: 0,
+      width: 22, height: 22, borderRadius: '50%', flexShrink: 0,
       background: '#F1F5F9', color: '#64748B',
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      fontSize: 11, fontWeight: 600,
+      fontSize: 10.5, fontWeight: 600,
     }}>
       {name.charAt(0)}
     </span>
   );
 }
 
-const CHANNEL_LOGO = {
-  whatsapp: '/logos/channels/whatsapp.webp',
-  mail:     '/logos/channels/gmail.webp',
-};
-
-function ChannelBrandIcon({ channel, size = 14 }) {
+function ChannelBrandIcon({ channel, size = 12 }) {
   const src = CHANNEL_LOGO[channel];
   if (src) {
     return (
       <img src={src} alt={channel}
-        style={{ width: size, height: size, borderRadius: 3, objectFit: channel === 'mail' ? 'contain' : 'cover', background: '#FFFFFF' }} />
+        style={{ width: size, height: size, borderRadius: 2, objectFit: channel === 'mail' ? 'contain' : 'cover', background: '#FFFFFF' }} />
     );
   }
-  // SMS fallback — lucide
   return <Phone size={size - 1} strokeWidth={1.8} color="#3478F6" />;
 }
 
-function ChannelBtn({ channel, label, active, onClick }) {
+function RecipientChip({ supplier, onRemove }) {
   const [hov, setHov] = useState(false);
   return (
-    <button type="button" onClick={onClick}
-      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+    <span
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
       style={{
-        flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-        height: '100%', padding: '0 10px', borderRadius: 8,
-        border: `1px solid ${active ? '#645CFF' : '#E2E8F0'}`,
-        background: active ? '#F3F2FF' : (hov ? '#F8FAFC' : '#FFFFFF'),
-        color: active ? '#645CFF' : '#475569',
-        fontSize: 12, fontWeight: active ? 600 : 500, cursor: 'pointer',
-        fontFamily: 'inherit',
-        transition: 'background 100ms, border-color 100ms, color 100ms',
-      }}>
-      <ChannelBrandIcon channel={channel} size={14} />
-      {label}
-    </button>
+        display: 'inline-flex', alignItems: 'center', gap: 5,
+        height: 24, padding: '0 6px 0 8px',
+        background: hov ? '#F1F5F9' : '#F8FAFC',
+        border: '1px solid #E2E8F0', borderRadius: 999,
+        fontSize: 11.5, fontWeight: 500, color: '#334155',
+        transition: 'background 100ms',
+      }}
+      title={supplier.defaultChannel === 'mail' ? supplier.email : supplier.phone}>
+      <ChannelBrandIcon channel={supplier.defaultChannel} size={11} />
+      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 140 }}>
+        {supplier.name}
+      </span>
+      <button type="button" onClick={onRemove} aria-label={`${supplier.name} entfernen`}
+        style={{
+          width: 16, height: 16, border: 'none', background: 'transparent',
+          borderRadius: '50%', cursor: 'pointer', color: '#94A3B8',
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0,
+        }}
+        onMouseEnter={(e) => { e.currentTarget.style.color = '#475569'; }}
+        onMouseLeave={(e) => { e.currentTarget.style.color = '#94A3B8'; }}>
+        <X size={10} strokeWidth={2.2} />
+      </button>
+    </span>
+  );
+}
+
+function SegmentedControl({ value, onChange, options }) {
+  return (
+    <div style={{
+      display: 'inline-flex', padding: 2, borderRadius: 6,
+      background: '#F1F5F9', border: '1px solid rgba(226,232,240,0.8)',
+      height: 30, boxSizing: 'border-box',
+    }}>
+      {options.map(opt => {
+        const active = opt.value === value;
+        return (
+          <button key={opt.value} type="button" onClick={() => onChange(opt.value)}
+            style={{
+              flex: 1, height: '100%', padding: '0 12px', border: 'none', cursor: 'pointer',
+              borderRadius: 4, fontFamily: 'inherit',
+              fontSize: 11.5, fontWeight: active ? 600 : 500,
+              color: active ? '#0F172A' : '#64748B',
+              background: active ? '#FFFFFF' : 'transparent',
+              boxShadow: active ? '0 1px 2px rgba(15,23,42,0.08)' : 'none',
+              transition: 'all 120ms',
+            }}>{opt.label}</button>
+        );
+      })}
+    </div>
   );
 }
